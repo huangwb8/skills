@@ -7,10 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## [Unreleased]
 
+## [5.1.5] - 2026-11-29
+
+### Added（新增）
+
+- 新增 beta `conjecture-solver`，将研究直觉转为可检验猜想。数学求解从首轮使用 Lean 4 与 Mathlib 的编译反馈，工程和实证任务提供相应的验证路径，并支持持久化续跑。完成两轮有无 Skill 对照和一次流程修订。两组共 14 次有效运行均通过核心判据。Lean 正例、签名失配和占位证明在 macOS 与 Linux 容器复放。
+
 ### Changed（变更）
 
+- `conjecture-solver` 在数学求解首轮检查 Lean、Lake 和所需 Mathlib 模块，在任务工作区主动安装缺失项并以探针编译确认环境可用。
+- 将 `conjecture-solver` 的研究参考提炼为通用求解规律，涵盖决定性子目标、结构迁移、反馈与预算、证据复核和失败复用。
 - 同步 `auto-draw-plot` 的按关键词选例、单案例读取和隔离 Prompt 复用。
 - 同步 `auto-draw-plot` 的五仓库精选案例、设计维度检索和离线案例提炼。
+- 根级双语 README 补齐科研绘图和猜想求解入口，并说明如何显式安装 beta 候选 Skill。
+
+### Validation（验证）
+
+- 根级 pytest 通过 494 项，保留一条既有 locale 弃用警告。根目录和 `conjecture-solver` 双语 README 检查通过，beta 新 Skill 的 strict 结构检查通过。
+- 在 macOS 临时目录验证两个 beta Skill 均需显式指定 `skills/beta`，预览不写入目标目录，安装后入口文件与源码一致。此轮未在 Linux 或 Windows 运行安装验证。
+- BSK `2.1.6` 和 BSI `1.0.2` 均已是 PyPI 最新版本。
 
 ## [5.1.4] - 2026-11-28
 

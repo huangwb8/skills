@@ -3,9 +3,9 @@
 - 更新
 
 ```
-repo-version = 5.1.4
+repo-version = 5.1.5
 bsk-version = 2.1.6
-identity-version = 1.0.2
+bsi-version = 1.0.2
 
 请您：
 - 如果 {repo-version} 不是本仓库的最新版本，则 
@@ -17,11 +17,11 @@ identity-version = 1.0.2
   - 将 packages/bensz-skill-kernel的 README 与源代码对齐（基于 write-readme skill进行优化）
   - 将 {bsk-version} 这个版本的bsk更新到 pypi ，本机已经配置好权限
   - 将 {bsk-version} 这个版本的bsk安装到本设备。
-- 如果 {identity-version} 不是 packages/bensz-skill-identity （简称bsi） 的最新版本，则 
-  - 该python包内的和版本有关的文件全对齐到 {identity-version}
+- 如果 {bsi-version} 不是 packages/bensz-skill-identity （简称bsi） 的最新版本，则
+  - 该python包内的和版本有关的文件全对齐到 {bsi-version}
   - 将 packages/bensz-skill-identity 的 README 与源代码对齐（基于 write-readme skill进行优化）
-  - 将 {identity-version} 这个版本的 bsi 更新到 pypi ，本机已经配置好权限
-  - 将 {identity-version} 这个版本的 bsi 安装到本设备。
+  - 将 {bsi-version} 这个版本的 bsi 更新到 pypi ，本机已经配置好权限
+  - 将 {bsi-version} 这个版本的 bsi 安装到本设备。
 ```
 
 - 更新本地测试环境为最新状态

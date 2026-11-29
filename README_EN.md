@@ -50,7 +50,7 @@ Install production Skills from `skills/alpha` without cloning (Python 3.8+ and n
 python3 -c "import urllib.request; exec(urllib.request.urlopen('https://raw.githubusercontent.com/huangwb8/skills/main/skills/alpha/install-bensz-skills/scripts/bootstrap_install.py').read())" --source general
 ```
 
-For local development after cloning:
+After cloning, use Python 3.11+ to install production Skills for Codex:
 
 ```bash
 python3 skills/alpha/install-bensz-skills/scripts/install.py --codex
@@ -65,7 +65,7 @@ Use humanization to polish the text below. Return only the revised text and pres
 [Paste the original text]
 ```
 
-Expect the revised text in the response. See the [humanization guide](skills/alpha/humanization/README_EN.md) for parameters and protection rules. The full local installer requires Python 3.11+.
+Expect the revised text in the response. See the [humanization guide](skills/alpha/humanization/README_EN.md) for parameters and protection rules.
 
 ## What this repository provides
 
@@ -95,6 +95,7 @@ Start with these entry points for common tasks:
 | --- | --- |
 | Polish existing articles, emails, reports, academic or technical text | [humanization](skills/alpha/humanization/README_EN.md): adapts to the register while preserving facts, intent, and formatting; the main agent revises the draft; three sub-agents review semantic safety and defensive framing in parallel via parallel-vibe; each proposition requires all three judgements, at least two passing votes, and resolved substantive objections; after review passes, an eligible Codex provider runs one final polish through the Bensz Responses API, the complete polished draft is delivered by default, and the reviewed draft is delivered when the call fails or the returned draft is incomplete |
 | Set up AI collaboration rules for a project | [init-project](skills/alpha/init-project/README.md): generates project instructions and documentation, initializing `docs/` and `docs/plans/` |
+| Create research illustrations, roadmaps, or mechanism diagrams | [auto-draw-plot](skills/alpha/auto-draw-plot/README.md) plans prompts and generates or iterates on images. When a visual reference would help, it selects examples from five source repositories by category, keyword, and design dimension. Local design notes are available offline. |
 | Organize multiple agents | [awesome-code](skills/alpha/awesome-code/README.md) handles planning and review; [parallel-vibe](skills/alpha/parallel-vibe/README.md) executes serial or parallel tasks |
 
 `humanization` accepts the legacy name `nsfc-humanization` and now supports general prose editing. By default, `init-project` does not create a root-level `skills/` directory.
@@ -103,10 +104,16 @@ Start with these entry points for common tasks:
 
 After review passes, when the active Codex provider uses an HTTPS address on `benszresearch.com` or one of its subdomains, the revised draft gets one more polish through the Bensz Responses API with a fixed template stored in the Skill: papers and grant applications use the academic prompt, while other text uses the general, technical, professional, or creative prompt according to its genre. The complete polished draft is delivered by default; when verification finds a substantive problem, the reviewed draft becomes the official text and the complete polished draft is attached with the reason, and when the call fails or the returned draft is incomplete, the reviewed draft is delivered. Diagnosis-only requests, texts kept as they are, and local-only processing skip this step.
 
-The beta candidate [bensz-rmd-rules](skills/beta/bensz-rmd-rules/README_EN.md) targets in-depth R/Rmd analysis: `targets` manages formal computation and incremental rebuilds, `renv` locks the environment, and results are written as paper-style Rmd/HTML reports — the abstract is structured into background, methods, results, and conclusions, main figures and key tables show the code that actually produced them, and preset judgments and evidence boundaries are written into the report narrative. Multi-report deliveries use a three-level reading order, and `--detail` adds a searchable per-unit appendix. For paper figures, each full figure is delivered by default under `reports/papers/` as a vector PDF, a 300 ppi PNG, and a Chinese companion note, and the AI reviews the rendered figures at display size before delivery. Developing, validating, and comparing clinical prediction models is also supported, with evaluation items selected by outcome type, clinical goal, and available data. It is excluded from default installation; select the local source explicitly when needed:
+### Beta Skills
+
+- [bensz-rmd-rules](skills/beta/bensz-rmd-rules/README_EN.md) uses `targets` for formal computation and incremental rebuilds, locks the R environment with `renv`, and delivers results in paper-style Rmd/HTML reports. Reports have a structured abstract, show the code that produced the main figures and key tables, and explain preset judgments and evidence limits in the main text. Multi-report deliveries use a three-level reading order, and `--detail` adds a searchable per-unit appendix. Paper figures are reviewed at display size and delivered by default under `reports/papers/` as a vector PDF, a 300 ppi PNG, and a Chinese companion note for each full figure. The Skill also supports developing, validating, and comparing clinical prediction models based on the outcome type, clinical goal, and available data.
+- [conjecture-solver](skills/beta/conjecture-solver/README_EN.md) turns research intuitions into testable conjectures and works on proving, refuting, or evaluating them. For mathematics, it uses compilation feedback from Lean 4, Lake, and Mathlib from the first round. For engineering and empirical work, it uses program verification or data checks. Resumed work can reuse verified evidence, failed approaches, and open subgoals.
+
+From the repository root, explicitly select `skills/beta` to install either Skill for Codex:
 
 ```bash
 python3 skills/alpha/install-bensz-skills/scripts/install.py --source skills/beta --skill bensz-rmd-rules --codex
+python3 skills/alpha/install-bensz-skills/scripts/install.py --source skills/beta --skill conjecture-solver --codex
 ```
 
 ## Installation

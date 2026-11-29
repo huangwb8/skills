@@ -50,7 +50,7 @@ Bensz Agent Skills 项目把 Skill 的创建、测试、文档、安装与发布
 python3 -c "import urllib.request; exec(urllib.request.urlopen('https://raw.githubusercontent.com/huangwb8/skills/main/skills/alpha/install-bensz-skills/scripts/bootstrap_install.py').read())" --source general
 ```
 
-已克隆仓库、需要本地开发时：
+已克隆仓库时，可用 Python 3.11+ 将生产 Skill 安装到 Codex：
 
 ```bash
 python3 skills/alpha/install-bensz-skills/scripts/install.py --codex
@@ -65,7 +65,7 @@ python3 skills/alpha/install-bensz-skills/scripts/install.py --codex
 [粘贴原文]
 ```
 
-预期返回润色后的文字；完整参数与保护规则见 [humanization 使用指南](skills/alpha/humanization/README.md)。本地完整安装器需要 Python 3.11+。
+预期返回润色后的文字。完整参数与保护规则见 [humanization 使用指南](skills/alpha/humanization/README.md)。
 
 ## 这个仓库提供什么
 
@@ -95,6 +95,7 @@ python3 skills/alpha/install-bensz-skills/scripts/install.py --codex
 | --- | --- |
 | 润色已有文章、邮件、报告、学术或技术文字 | [humanization](skills/alpha/humanization/README.md)：自动适配语域，保留事实、意图和格式；主 Agent 改稿，三个子 Agent 经 parallel-vibe 并行审查语义安全与防御性表达，两项均须三份判断齐全、至少两票通过，且实质异议已结案；审查通过后，由符合条件的 Codex provider 经 Bensz Responses API 终润色一次，默认交付完整终润色稿，调用失败或返稿不完整时交付已审稿 |
 | 为项目建立 AI 协作规范 | [init-project](skills/alpha/init-project/README.md)：生成项目指令与文档，初始化 `docs/` 和 `docs/plans/` |
+| 生成科研插图、路线图或机制示意图 | [auto-draw-plot](skills/alpha/auto-draw-plot/README.md) 规划 Prompt 并生成或迭代图像。需要视觉参考时，从五个来源仓库按类别、关键词和设计维度选例，离线时可使用本地设计札记。 |
 | 组织多个 Agent 协作 | [awesome-code](skills/alpha/awesome-code/README.md) 负责规划和审查，[parallel-vibe](skills/alpha/parallel-vibe/README.md) 统一执行串行或并行任务 |
 
 `humanization` 兼容旧名 `nsfc-humanization`，现已适用于通用文字润色；`init-project` 的默认初始化目录不包含根级 `skills/`。
@@ -103,13 +104,17 @@ python3 skills/alpha/install-bensz-skills/scripts/install.py --codex
 
 审查通过后，如果当前 Codex provider 使用 `benszresearch.com` 或其子域的 HTTPS 地址，改写稿会经 Bensz Responses API 按 Skill 内的固定模板再润色一次：论文、基金标书等正式科研稿件使用学术提示词，其余按文体选用通用、技术、职业或创意提示词。默认交付完整的终润色稿；核对发现实质问题时，正式稿改用已审稿，并附完整终润色稿和原因，调用失败或返稿不完整时交付已审稿。只做诊断、原样保留或仅限本地处理时跳过这一步。
 
-beta 候选源中的 [bensz-rmd-rules](skills/beta/bensz-rmd-rules/README.md) 面向 R/Rmd 深度分析：`targets` 管理正式计算与增量重建，`renv` 锁定环境，结果写成论文式 Rmd/HTML 报告——摘要按背景、方法、结果、结论分段，主图与关键表格展示实际生成结果的代码，预设判断和证据边界写入报告主线；多报告交付使用三级阅读编号，`--detail` 可加逐单位明细附录。需要论文用图时，默认在 `reports/papers/` 为每张整图提供矢量 PDF、300 ppi PNG 和中文配套稿件，交付前由 AI 按实际展示尺寸审阅成图。开发、验证和比较临床预测模型也在适用范围内：按结局类型、临床目标与可用数据选择评价项目。它不进入默认安装；需要时显式指定本地源：
+### Beta 候选 Skill
+
+- [bensz-rmd-rules](skills/beta/bensz-rmd-rules/README.md) 使用 `targets` 管理正式计算与增量重建，使用 `renv` 锁定 R 环境，并以论文式 Rmd/HTML 报告交付结果。报告提供结构式摘要，在主图和关键表格旁展示实际生成代码，并在正文说明预设判断与证据边界。多报告使用三级阅读编号，`--detail` 可加入逐单位明细附录。需要论文用图时，每张整图默认在 `reports/papers/` 提供矢量 PDF、300 ppi PNG 和中文配套稿件，交付前按实际展示尺寸审阅成图。也支持根据结局类型、临床目标和数据条件开发、验证及比较临床预测模型。
+- [conjecture-solver](skills/beta/conjecture-solver/README.md) 把研究直觉写成可检验的猜想，并尝试证明、证伪或评估证据。数学求解从首轮使用 Lean 4、Lake 和 Mathlib 的编译反馈，工程和实证任务使用程序验证或数据检验。续跑时可复用已验证的证据、失败路线和未决子目标。
+
+从仓库根目录显式指定 `skills/beta` 可按需安装到 Codex：
 
 ```bash
 python3 skills/alpha/install-bensz-skills/scripts/install.py --source skills/beta --skill bensz-rmd-rules --codex
+python3 skills/alpha/install-bensz-skills/scripts/install.py --source skills/beta --skill conjecture-solver --codex
 ```
-
-当然，我觉得最好的方式是：**在你的Codex/Claude Code里把本项目的地址粘贴上，然后开始用ai来探索它！**
 
 ## 安装方式
 

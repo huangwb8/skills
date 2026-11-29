@@ -1,0 +1,21 @@
+skill_info:
+  name: conjecture-solver
+  version: 0.1.0
+  description: 将研究直觉构建为可检验猜想，并尝试证明、证伪或实证研究
+  author: Bensz Conan
+  category: 科研与数学
+
+search:
+  # 首轮起点。用户预算优先，只有出现可验证进展才扩展下一轮。
+  quick:
+    routes: 2
+    rounds: 1
+    workers: 0
+  standard:
+    routes: 3
+    rounds: 2
+    workers: 2
+  research:
+    routes: 4
+    rounds: 3
+    workers: 3
