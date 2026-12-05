@@ -403,8 +403,9 @@ class TaskWorkspace:
         paths = self.paths(skill)
         target = paths.meta_state
         temporary = target.with_name(target.name + ".tmp")
-        temporary.write_text(json.dumps(snapshot, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-        with temporary.open("rb") as handle:
+        with temporary.open("w", encoding="utf-8") as handle:
+            handle.write(json.dumps(snapshot, ensure_ascii=False, sort_keys=True, indent=2) + "\n")
+            handle.flush()
             os.fsync(handle.fileno())
         return temporary, target
 

@@ -599,3 +599,42 @@ def test_cli_resumes_legacy_snapshot_and_persists_canonical_state(tmp_path: Path
     assert payload["current_state"] == "bensz.workspace.ready"
     assert payload["target_state"] == "test.demo.collect"
     assert workspace.read_meta_state("demo-skill")["current_state"] == "test.demo.collect"
+
+
+def test_prepare_meta_state_fsyncs_writable_handle_without_ebadf(tmp_path: Path, monkeypatch) -> None:
+    import os
+
+    workspace = TaskWorkspace.open(tmp_path, description="fsync-check")
+    snapshot = {
+        "protocol": "bensz-meta-state-v1",
+        "skill": "demo-skill",
+        "current_state": "bensz.workspace.ready",
+        "state_version": "1.0.0",
+    }
+    fsynced_modes: list[str] = []
+    real_open = Path.open
+    real_fsync = os.fsync
+    fd_modes: dict[int, str] = {}
+
+    def tracked_open(self: Path, mode: str = "r", *args, **kwargs):
+        handle = real_open(self, mode, *args, **kwargs)
+        if self.name == "meta-state.json.tmp":
+            fd_modes[handle.fileno()] = mode
+        return handle
+
+    def tracked_fsync(fd: int) -> None:
+        if fd in fd_modes:
+            fsynced_modes.append(fd_modes[fd])
+        real_fsync(fd)
+
+    monkeypatch.setattr(Path, "open", tracked_open)
+    monkeypatch.setattr(os, "fsync", tracked_fsync)
+
+    temporary, target = workspace.prepare_meta_state("demo-skill", snapshot)
+    assert temporary.is_file()
+    assert fsynced_modes and all("w" in mode or "a" in mode or "+" in mode for mode in fsynced_modes)
+
+    workspace.commit_meta_state(temporary, target)
+    assert target.is_file()
+    assert not temporary.exists()
+    assert workspace.read_meta_state("demo-skill")["current_state"] == "bensz.workspace.ready"
