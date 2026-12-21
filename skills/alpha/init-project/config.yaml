@@ -8,7 +8,7 @@
 
 skill_info:
   name: init-project
-  version: 2.4.2
+  version: 2.5.0
   description: 完全自动生成 AI 项目指令文档（AGENTS.md + CLAUDE.md + README.md + CHANGELOG.md + .gitignore）
   author: "Bensz Conan"
   category: 项目初始化
@@ -23,6 +23,13 @@ bac_contribution:
   install_spec: git+https://github.com/huangwb8/bensz-auto-contribution.git
   min_python_version: "3.10"
   project_url: https://github.com/huangwb8/bensz-auto-contribution
+  input_capture_enabled_by_default: true
+  input_capture_mode: auto
+  native_hosts:
+    - codex
+    - claude-code
+  private_bac_file: .bac-private/contribution.bac
+  run_capture_smoke_test: true
 
 # ============================================================================
 # 语言映射配置

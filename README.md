@@ -94,7 +94,7 @@ python3 skills/alpha/install-bensz-skills/scripts/install.py --codex
 | 你想完成的任务 | 入口与当前行为 |
 | --- | --- |
 | 润色已有文章、邮件、报告、学术或技术文字 | [humanization](skills/alpha/humanization/README.md)：自动适配语域，保留事实、意图和格式；主 Agent 改稿，三个子 Agent 经 parallel-vibe 并行审查语义安全与防御性表达，两项均须三份判断齐全、至少两票通过，且实质异议已结案；审查通过后，由符合条件的 Codex provider 经 Bensz Responses API 终润色一次，默认交付完整终润色稿，调用失败或返稿不完整时交付已审稿 |
-| 为项目建立 AI 协作规范 | [init-project](skills/alpha/init-project/README.md)：生成项目指令与文档，初始化 `docs/` 和 `docs/plans/` |
+| 为项目建立 AI 协作规范 | [init-project](skills/alpha/init-project/README.md)：生成项目指令与文档，初始化 `docs/` 和 `docs/plans/`；默认集成 BAC 贡献记录与 Codex/Claude Code 输入捕获 hook，支持 `auto`、`manual`、`off` 模式 |
 | 生成科研插图、路线图或机制示意图 | [auto-draw-plot](skills/alpha/auto-draw-plot/README.md) 规划 Prompt 并生成或迭代图像。需要视觉参考时，从五个来源仓库按类别、关键词和设计维度选例，离线时可使用本地设计札记。 |
 | 组织多个 Agent 协作 | [awesome-code](skills/alpha/awesome-code/README.md) 负责规划和审查，[parallel-vibe](skills/alpha/parallel-vibe/README.md) 统一执行串行或并行任务 |
 
@@ -108,12 +108,14 @@ python3 skills/alpha/install-bensz-skills/scripts/install.py --codex
 
 - [bensz-rmd-rules](skills/beta/bensz-rmd-rules/README.md) 使用 `targets` 管理正式计算与增量重建，使用 `renv` 锁定 R 环境，并以论文式 Rmd/HTML 报告交付结果。报告提供结构式摘要，在主图和关键表格旁展示实际生成代码，并在正文说明预设判断与证据边界。多报告使用三级阅读编号，`--detail` 可加入逐单位明细附录。需要论文用图时，每张整图默认在 `reports/papers/` 提供矢量 PDF、300 ppi PNG 和中文配套稿件，交付前按实际展示尺寸审阅成图。也支持根据结局类型、临床目标和数据条件开发、验证及比较临床预测模型。
 - [conjecture-solver](skills/beta/conjecture-solver/README.md) 把研究直觉写成可检验的猜想，并尝试证明、证伪或评估证据。数学求解从首轮使用 Lean 4、Lake 和 Mathlib 的编译反馈，工程和实证任务使用程序验证或数据检验。续跑时可复用已验证的证据、失败路线和未决子目标。
+- [programmatic-video](skills/beta/programmatic-video/README.md) 先决定观众应该看见什么变化，再用代码设计、渲染和局部重渲可复建的视频工程；按工程协议试拍、审片与验收，附带一个技术 Verifier 和三个 advisory 创意 Verifier。适合品牌短片、软件演示、科学讲解和数据叙事，不需要视频生成模型。
 
 从仓库根目录显式指定 `skills/beta` 可按需安装到 Codex：
 
 ```bash
 python3 skills/alpha/install-bensz-skills/scripts/install.py --source skills/beta --skill bensz-rmd-rules --codex
 python3 skills/alpha/install-bensz-skills/scripts/install.py --source skills/beta --skill conjecture-solver --codex
+python3 skills/alpha/install-bensz-skills/scripts/install.py --source skills/beta --skill programmatic-video --codex
 ```
 
 ## 安装方式

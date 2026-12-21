@@ -1,0 +1,31 @@
+skill_info:
+  name: programmatic-video
+  version: 0.2.0
+  description: 按传播目标用代码设计、渲染、修改并审核可复建的视频工程
+  author: Bensz Conan
+  category: normal
+
+production:
+  preview_rounds: 2
+  timeout_seconds: 600
+  freeze_seconds: 1.5
+  black_seconds: 0.25
+  contact_frames: 12
+  quiet_db: -45
+runtime:
+  kernel:
+    name: bensz-skill-kernel
+  verifier_roots: [references/verifiers]
+  verifiers:
+    - id: bensz.video.master-conformance
+      version: 1.0.0
+      required: true
+    - id: bensz.video.intent-clarity
+      version: 1.0.0
+      required: false
+    - id: bensz.video.visual-hierarchy
+      version: 1.0.0
+      required: false
+    - id: bensz.video.motion-meaning
+      version: 1.0.0
+      required: false

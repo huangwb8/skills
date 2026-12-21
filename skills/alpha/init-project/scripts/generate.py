@@ -22,6 +22,11 @@ import platform
 import subprocess
 import re
 import importlib.util
+import json
+import shlex
+import shutil
+import stat
+import tempfile
 from pathlib import Path
 from datetime import datetime
 from typing import Dict, List, Tuple, Optional
@@ -294,6 +299,11 @@ class ProjectInitGenerator:
         "install_spec": "git+https://github.com/huangwb8/bensz-auto-contribution.git",
         "min_python_version": "3.10",
         "project_url": "https://github.com/huangwb8/bensz-auto-contribution",
+        "input_capture_enabled_by_default": True,
+        "input_capture_mode": "auto",
+        "native_hosts": ["codex", "claude-code"],
+        "private_bac_file": ".bac-private/contribution.bac",
+        "run_capture_smoke_test": True,
     }
 
     def __init__(self, config_path: str = None):
@@ -649,6 +659,234 @@ class ProjectInitGenerator:
             return None
 
         return resolved
+
+    @staticmethod
+    def _bac_command() -> List[str]:
+        """返回当前环境可复用的 BAC 入口。"""
+        if shutil.which("bac"):
+            return ["bac"]
+        return [sys.executable, "-m", "bac"]
+
+    @staticmethod
+    def _capture_mode(config: dict, requested: Optional[str], enabled: bool, disable: bool = False) -> str:
+        """解析输入捕获模式，BAC 关闭时强制返回 off。"""
+        if not enabled or disable:
+            return "off"
+        mode = requested or config.get("input_capture_mode", "auto")
+        if mode not in {"auto", "manual", "off"}:
+            raise ValueError("BAC 输入捕获模式必须是 auto、manual 或 off")
+        if mode == "auto" and not config.get("input_capture_enabled_by_default", True) and requested is None:
+            return "manual"
+        return mode
+
+    @staticmethod
+    def _native_hook_path(output_dir: Path, host: str) -> Path:
+        paths = {
+            "codex": output_dir / ".codex" / "hooks.json",
+            "claude-code": output_dir / ".claude" / "settings.json",
+        }
+        if host not in paths:
+            raise ValueError(f"不支持自动配置的原生宿主：{host}")
+        return paths[host]
+
+    def _hook_command(self, output_dir: Path, bac_file: str, host: str) -> str:
+        """构造项目级 hook 命令，所有路径均限定为项目内相对路径。"""
+        bac_path = self.resolve_bac_file(output_dir, bac_file)
+        if bac_path is None:
+            raise ValueError("BAC 文件路径越出项目目录")
+        relative_bac = bac_path.relative_to(output_dir.resolve()).as_posix()
+        command = [*self._bac_command(), "--root", ".", "--bac-file", relative_bac,
+                   "input", "hook", "--host", host]
+        return " ".join(shlex.quote(part) for part in command)
+
+    @staticmethod
+    def _write_json_atomic(path: Path, payload: dict) -> None:
+        """在同目录临时文件中写 JSON，再原子替换，保留已有权限。"""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else None
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                "w", encoding="utf-8", dir=path.parent, prefix=f".{path.name}.",
+                suffix=".tmp", delete=False
+            ) as handle:
+                temporary = Path(handle.name)
+                json.dump(payload, handle, ensure_ascii=False, indent=2)
+                handle.write("\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            if mode is not None:
+                os.chmod(temporary, mode)
+            os.replace(temporary, path)
+        finally:
+            if temporary and temporary.exists():
+                temporary.unlink()
+
+    def merge_native_hook(self, output_dir: Path, host: str, bac_file: str) -> dict:
+        """安全、幂等地追加一个 UserPromptSubmit BAC hook。"""
+        path = self._native_hook_path(output_dir, host)
+        command = self._hook_command(output_dir, bac_file, host)
+        if path.exists():
+            try:
+                with path.open("r", encoding="utf-8") as handle:
+                    config = json.load(handle)
+            except (OSError, json.JSONDecodeError) as exc:
+                raise ValueError(f"宿主配置无法解析，未修改 {path.relative_to(output_dir)}：{exc}") from exc
+            if not isinstance(config, dict):
+                raise ValueError(f"宿主配置必须是 JSON 对象，未修改 {path.relative_to(output_dir)}")
+        else:
+            config = {}
+
+        hooks = config.setdefault("hooks", {})
+        if not isinstance(hooks, dict):
+            raise ValueError(f"宿主配置的 hooks 必须是对象，未修改 {path.relative_to(output_dir)}")
+        prompts = hooks.setdefault("UserPromptSubmit", [])
+        if not isinstance(prompts, list):
+            raise ValueError(f"宿主配置的 UserPromptSubmit 必须是数组，未修改 {path.relative_to(output_dir)}")
+
+        for entry in prompts:
+            if not isinstance(entry, dict):
+                raise ValueError(f"宿主配置的 UserPromptSubmit 含无效条目，未修改 {path.relative_to(output_dir)}")
+            for hook in entry.get("hooks", []) if isinstance(entry.get("hooks", []), list) else []:
+                if isinstance(hook, dict) and hook.get("type") == "command":
+                    existing = str(hook.get("command", ""))
+                    if existing == command or (
+                        "input" in existing and "hook" in existing
+                        and f"--host {host}" in existing
+                        and f"--bac-file {shlex.quote(Path(bac_file).as_posix())}" in existing
+                    ):
+                        return {"path": path, "status": "already_configured", "command": existing}
+
+        prompts.append({"hooks": [{"type": "command", "command": command, "timeout": 15}]})
+        self._write_json_atomic(path, config)
+        return {"path": path, "status": "configured", "command": command}
+
+    def run_capture_smoke_test(self, output_dir: Path, bac_file: str) -> dict:
+        """在临时项目中验证原文保存、幂等重试与账本校验。"""
+        message = "init-project BAC capture smoke test\n第二行"
+        try:
+            with tempfile.TemporaryDirectory(prefix="init-project-bac-smoke-") as temporary:
+                root = Path(temporary)
+                relative_bac = "docs/contribution.bac"
+                prompt_file = root / "prompt.txt"
+                prompt_file.write_bytes(message.encode("utf-8"))
+                init = subprocess.run(
+                    [*self._bac_command(), "--root", str(root), "--bac-file", relative_bac, "init", "--mode", "local", "--json"],
+                    text=True, capture_output=True, timeout=60,
+                )
+                if init.returncode != 0:
+                    return {"status": "failed", "reason": "bac_init_failed"}
+                record_args = [
+                    *self._bac_command(), "--root", str(root), "--bac-file", relative_bac,
+                    "input", "record", "--host", "init-project", "--session-id", "smoke",
+                    "--message-index", "1", "--message-file", str(prompt_file), "--json",
+                ]
+                first = subprocess.run(record_args, text=True, capture_output=True, timeout=60)
+                if first.returncode != 0:
+                    return {"status": "failed", "reason": "input_record_failed"}
+                receipt = json.loads(first.stdout)
+                if receipt.get("recorded_full_text") is not True or not receipt.get("input_event_hash"):
+                    return {"status": "failed", "reason": "recorded_full_text_missing"}
+                retry = subprocess.run(record_args, text=True, capture_output=True, timeout=60)
+                if retry.returncode != 0:
+                    return {"status": "failed", "reason": "input_retry_failed"}
+                retry_receipt = json.loads(retry.stdout)
+                if retry_receipt.get("status") != "skipped" or retry_receipt.get("input_event_hash") != receipt["input_event_hash"]:
+                    return {"status": "failed", "reason": "retry_not_idempotent"}
+                verify = subprocess.run(
+                    [*self._bac_command(), "--root", str(root), "--bac-file", relative_bac, "verify", "--json"],
+                    text=True, capture_output=True, timeout=60,
+                )
+                if verify.returncode != 0:
+                    return {"status": "failed", "reason": "bac_verify_failed"}
+        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, ValueError) as exc:
+            return {"status": "failed", "reason": type(exc).__name__}
+        return {"status": "passed", "recorded_full_text": True, "retry": "idempotent"}
+
+    def configure_input_capture(self, output_dir: Path, bac_file: str, mode: str) -> dict:
+        """配置原生 hook，并执行本地 doctor/smoke test。"""
+        if mode == "off":
+            return {"mode": mode, "status": "disabled", "hosts": [], "smoke_test": "skipped", "doctor": "local"}
+        config = self.get_bac_config()
+        private_bac_file = config.get("private_bac_file")
+        if private_bac_file:
+            if self.resolve_bac_file(output_dir, str(private_bac_file)) is None:
+                return {
+                    "mode": mode,
+                    "status": "failed",
+                    "hosts": [],
+                    "smoke_test": "skipped",
+                    "doctor": "local",
+                    "error": "private_bac_file must remain inside the project",
+                }
+        configured_hosts = config.get("native_hosts", ["codex", "claude-code"])
+        if not isinstance(configured_hosts, list):
+            raise ValueError("bac_contribution.native_hosts 必须是数组")
+        hosts = []
+        if mode == "auto":
+            for host in configured_hosts:
+                path = self._native_hook_path(output_dir, str(host))
+                if path.exists():
+                    try:
+                        with path.open("r", encoding="utf-8") as handle:
+                            existing = json.load(handle)
+                        if not isinstance(existing, dict) or (
+                            "hooks" in existing and not isinstance(existing.get("hooks"), dict)
+                        ):
+                            raise ValueError("hooks 必须是对象")
+                    except (OSError, json.JSONDecodeError, ValueError) as exc:
+                        return {
+                            "mode": mode,
+                            "status": "failed",
+                            "hosts": [{"id": str(host), "status": "failed", "reason": str(exc)}],
+                            "smoke_test": "skipped",
+                            "doctor": "local",
+                        }
+            smoke_test = "skipped"
+            if config.get("run_capture_smoke_test", True):
+                smoke_test = self.run_capture_smoke_test(output_dir, bac_file)["status"]
+            if smoke_test == "failed":
+                return {"mode": mode, "status": "failed", "hosts": [], "smoke_test": smoke_test, "doctor": "local"}
+            for host in configured_hosts:
+                try:
+                    result = self.merge_native_hook(output_dir, str(host), bac_file)
+                    hosts.append({
+                        "id": str(host),
+                        "status": "configured" if result["status"] == "already_configured" else result["status"],
+                        "path": str(result["path"].relative_to(output_dir)),
+                    })
+                except (OSError, ValueError) as exc:
+                    hosts.append({"id": str(host), "status": "failed", "reason": str(exc)})
+        else:
+            hosts = [{"id": str(host), "status": "manual_required"} for host in configured_hosts]
+
+        failed = any(item["status"] == "failed" for item in hosts)
+        if mode != "auto":
+            smoke_test = "skipped"
+        status = "failed" if failed or smoke_test == "failed" else ("capture_ready" if mode == "auto" else "manual_required")
+        return {"mode": mode, "status": status, "hosts": hosts, "smoke_test": smoke_test, "doctor": "local"}
+
+    def validate_native_hook_files(self, output_dir: Path, mode: str) -> Optional[str]:
+        """在写入账本或文档前检查已有原生 hook JSON。"""
+        private_bac_file = self.get_bac_config().get("private_bac_file")
+        if private_bac_file and self.resolve_bac_file(output_dir, str(private_bac_file)) is None:
+            return "private_bac_file 必须位于项目目录内"
+        if mode != "auto":
+            return None
+        for host in self.get_bac_config().get("native_hosts", ["codex", "claude-code"]):
+            path = self._native_hook_path(output_dir, str(host))
+            if not path.exists():
+                continue
+            try:
+                with path.open("r", encoding="utf-8") as handle:
+                    config = json.load(handle)
+                if not isinstance(config, dict) or (
+                    "hooks" in config and not isinstance(config.get("hooks"), dict)
+                ):
+                    raise ValueError("hooks 必须是对象")
+            except (OSError, json.JSONDecodeError, ValueError) as exc:
+                return f"{path.relative_to(output_dir)}：{exc}"
+        return None
 
     def setup_bac_contribution(self, output_dir: Path, bac_file: str) -> Tuple[bool, Optional[Path], bool]:
         """
@@ -1115,7 +1353,9 @@ class ProjectInitGenerator:
         only_readme: bool = False,
         only_changelog: bool = False,
         enable_bac: Optional[bool] = None,
-        bac_file: str = None
+        bac_file: str = None,
+        capture_mode: Optional[str] = None,
+        disable_bac_input_capture: bool = False,
     ) -> bool:
         """
         完全自动生成：分析当前目录并生成文档
@@ -1151,8 +1391,20 @@ class ProjectInitGenerator:
         bac_file = bac_file or bac_config.get("default_bac_file", "docs/contribution.bac")
         if enable_bac is None:
             enable_bac = bool(bac_config.get("enabled_by_default", True))
+        try:
+            resolved_capture_mode = self._capture_mode(
+                bac_config, capture_mode, bool(enable_bac), disable_bac_input_capture
+            )
+        except ValueError as exc:
+            print(f"❌ {exc}")
+            return False
 
-        variables = self._prepare_variables(analysis, language, output_dir, bac_file, enable_bac)
+        capture_state = {"mode": resolved_capture_mode, "status": "pending", "hosts": [], "smoke_test": "pending"}
+        if not enable_bac:
+            capture_state = {"mode": "off", "status": "disabled", "hosts": [], "smoke_test": "skipped"}
+        variables = self._prepare_variables(
+            analysis, language, output_dir, bac_file, enable_bac, capture_state
+        )
 
         success = True
         generated_files = []
@@ -1189,16 +1441,40 @@ class ProjectInitGenerator:
 
             if created_dirs:
                 analysis["directory_tree"] = ProjectAnalyzer._generate_tree(output_dir, max_depth=2)
-                variables = self._prepare_variables(analysis, language, output_dir, bac_file, enable_bac)
+                variables = self._prepare_variables(
+                    analysis, language, output_dir, bac_file, enable_bac, capture_state
+                )
 
             if enable_bac:
+                hook_error = self.validate_native_hook_files(output_dir, resolved_capture_mode)
+                if hook_error:
+                    print(f"❌ BAC 输入捕获配置损坏，未写入账本或文档：{hook_error}")
+                    return False
                 bac_success, bac_path, bac_created = self.setup_bac_contribution(output_dir, bac_file)
                 if not bac_success:
                     success = False
                 elif bac_created and bac_path:
                     generated_files.append(bac_path)
+                if bac_success:
+                    try:
+                        capture_state = self.configure_input_capture(output_dir, bac_file, resolved_capture_mode)
+                    except (OSError, ValueError) as exc:
+                        capture_state = {
+                            "mode": resolved_capture_mode,
+                            "status": "failed",
+                            "hosts": [],
+                            "smoke_test": "skipped",
+                            "doctor": "local",
+                            "error": str(exc),
+                        }
+                    if capture_state.get("status") == "failed":
+                        success = False
             else:
                 print("ℹ️  BAC 贡献记录已通过 --disable-bac 显式关闭；之后可移除该参数重新启用。")
+
+            variables = self._prepare_variables(
+                analysis, language, output_dir, bac_file, enable_bac, capture_state
+            )
 
             # 完整生成模式
             # 1. 生成 AGENTS.md（跨平台通用项目指令 - Single Source of Truth）
@@ -1290,12 +1566,27 @@ class ProjectInitGenerator:
             print(f"   名称: {analysis['name']}")
             print(f"   类型: {analysis['type_info']['name']}")
             print(f"   语言: {language}")
+            if enable_bac:
+                print(f"   BAC 输入捕获: {capture_state.get('status')}（模式 {capture_state.get('mode')}，smoke test {capture_state.get('smoke_test')}）")
+                hosts = capture_state.get("hosts", [])
+                if hosts:
+                    print("   宿主: " + ", ".join(f"{item.get('id')}={item.get('status')}" for item in hosts))
 
         return success
 
-    def _bac_notes(self, bac_file: str, bac_enabled: bool) -> dict:
+    def _bac_notes(self, bac_file: str, bac_enabled: bool, capture_state: Optional[dict] = None) -> dict:
         """按 BAC 启用状态生成贡献记录相关模板变量"""
         if bac_enabled:
+            capture_state = capture_state or {
+                "mode": "auto",
+                "status": "pending",
+                "hosts": [],
+                "smoke_test": "pending",
+            }
+            host_summary = ", ".join(
+                f"{item.get('id')}={item.get('status')}" for item in capture_state.get("hosts", [])
+            ) or "未配置原生宿主"
+            capture_disabled = capture_state.get("status") == "disabled"
             return {
                 "贡献记录政策说明": (
                     "本项目默认且强制基于 "
@@ -1304,8 +1595,17 @@ class ProjectInitGenerator:
                 ),
                 "贡献记录初始化说明": "初始化项目时必须检查 Python 环境、确认 `bac` 包可用；若环境未配置好，必须自动安装该 Python 依赖并初始化账本",
                 "贡献记录开关说明": "BAC 是默认强制执行步骤；除非项目负责人明确要求使用脚本级 `--disable-bac` 逃生开关，否则不得跳过依赖检查、安装与账本初始化",
-                "贡献记录README说明": f"默认使用 `{bac_file}` 记录人类与 AI 协作过程；如项目决定关闭，可在初始化时使用 `--disable-bac`",
-                "贡献记录变更说明": f"初始化 BAC 贡献记录：默认托管文件为 `{bac_file}`",
+                "贡献记录README说明": f"默认使用 `{bac_file}` 记录人类与 AI 协作过程；输入捕获模式为 `{capture_state.get('mode')}`，状态为 `{capture_state.get('status')}`；如项目决定关闭，可在初始化时使用 `--disable-bac`",
+                "贡献记录变更说明": f"初始化 BAC 贡献记录：默认托管文件为 `{bac_file}`，输入捕获状态为 `{capture_state.get('status')}`",
+                "贡献记录输入捕获说明": (
+                    f"输入捕获模式为 `{capture_state.get('mode')}`，当前状态为 `{capture_state.get('status')}`。"
+                    + ("本次初始化未配置运行时输入捕获。" if capture_disabled else (
+                        f"已检查宿主：{host_summary}；smoke test：`{capture_state.get('smoke_test')}`。"
+                        "宿主收到用户消息后，先调用项目 hook 或 `bac input record` 保存原文，再用回执中的 `input_event_hash` 关联 AI 理解。"
+                        "私有或敏感输入使用授权的私有 BAC 文件，公共账本只保存脱敏结果；普通 inspect 不导出原文。"
+                    ))
+                ),
+                "贡献记录输入捕获状态": f"捕获状态：`{capture_state.get('status')}`（模式 `{capture_state.get('mode')}`，smoke test `{capture_state.get('smoke_test')}`）",
             }
         return {
             "贡献记录政策说明": (
@@ -1315,8 +1615,10 @@ class ProjectInitGenerator:
             ),
             "贡献记录初始化说明": "本次初始化已显式关闭 BAC 自动安装与账本初始化，之后可移除关闭开关重新启用",
             "贡献记录开关说明": "贡献记录当前处于关闭状态；用户可以随时重新开启，例如运行初始化脚本时不要传入 `--disable-bac`",
-            "贡献记录README说明": f"本次初始化已显式关闭 BAC 贡献记录；默认托管文件仍建议使用 `{bac_file}`，后续可重新启用",
+            "贡献记录README说明": "本次初始化已显式关闭 BAC 贡献记录与运行时输入捕获，后续可重新启用",
             "贡献记录变更说明": "本次初始化显式关闭 BAC 贡献记录，未创建默认 `.bac` 文件",
+            "贡献记录输入捕获说明": "本次初始化已关闭 BAC 输入捕获，不配置宿主 hook，也不要求运行时记录；重新启用 BAC 后再选择 auto 或 manual 模式。",
+            "贡献记录输入捕获状态": "捕获状态：`disabled`（BAC 已关闭）",
         }
 
     def _prepare_variables(
@@ -1325,13 +1627,14 @@ class ProjectInitGenerator:
         language: str,
         output_dir: Path,
         bac_file: str = None,
-        bac_enabled: bool = True
+        bac_enabled: bool = True,
+        capture_state: Optional[dict] = None,
     ) -> dict:
         """准备模板变量"""
         project_type = analysis['type_info']['name']
         today = datetime.now().strftime("%Y-%m-%d")
         bac_file = bac_file or self.get_bac_config().get("default_bac_file", "docs/contribution.bac")
-        bac_notes = self._bac_notes(bac_file, bac_enabled)
+        bac_notes = self._bac_notes(bac_file, bac_enabled, capture_state)
 
         # 根据项目类型生成默认工作流描述
         workflow_templates = {
@@ -1515,6 +1818,17 @@ def main():
         default=None,
         help="BAC 贡献记录文件路径（默认 docs/contribution.bac，必须位于目标项目目录内）"
     )
+    parser.add_argument(
+        "--bac-input-capture-mode",
+        choices=["auto", "manual", "off"],
+        default=None,
+        help="BAC 输入捕获模式：auto 配置项目级原生 hook，manual 只生成接入协议，off 关闭捕获"
+    )
+    parser.add_argument(
+        "--disable-bac-input-capture",
+        action="store_true",
+        help="关闭 BAC 输入捕获，但不影响账本初始化"
+    )
 
     args = parser.parse_args()
 
@@ -1550,7 +1864,9 @@ def main():
             only_readme=args.only_readme,
             only_changelog=args.only_changelog,
             enable_bac=False if args.disable_bac else None,
-            bac_file=args.bac_file
+            bac_file=args.bac_file,
+            capture_mode=args.bac_input_capture_mode,
+            disable_bac_input_capture=args.disable_bac_input_capture,
         )
         return 0 if success else 1
 
@@ -1565,6 +1881,16 @@ def main():
     bac_config = generator.get_bac_config()
     bac_file = args.bac_file or bac_config.get("default_bac_file", "docs/contribution.bac")
     bac_enabled = bool(bac_config.get("enabled_by_default", True)) and not args.disable_bac
+    try:
+        capture_mode = generator._capture_mode(
+            bac_config, args.bac_input_capture_mode, bac_enabled, args.disable_bac_input_capture
+        )
+    except ValueError as exc:
+        print(f"❌ {exc}")
+        return 1
+    capture_state = {"mode": capture_mode, "status": "pending", "hosts": [], "smoke_test": "pending"}
+    if not bac_enabled:
+        capture_state = {"mode": "off", "status": "disabled", "hosts": [], "smoke_test": "skipped"}
 
     variables = {
         "项目名称": args.project_name,
@@ -1576,7 +1902,7 @@ def main():
         "工作流描述": args.workflow or "[待补充工作流描述]",
         "目录树": "[请根据实际项目结构补充]",
         "项目类型": "[项目类型，如：数据分析、Web开发等]",
-        **generator._bac_notes(bac_file, bac_enabled),
+        **generator._bac_notes(bac_file, bac_enabled, capture_state),
         "版本号": "1.0.0",
         "一句话概括项目的价值主张": args.project_description,
     }
@@ -1589,11 +1915,25 @@ def main():
         return 1
 
     if bac_enabled:
+        hook_error = generator.validate_native_hook_files(output_dir, capture_mode)
+        if hook_error:
+            print(f"❌ BAC 输入捕获配置损坏，未写入账本或文档：{hook_error}")
+            return 1
         bac_success, bac_path, bac_created = generator.setup_bac_contribution(output_dir, bac_file)
         if not bac_success:
             return 1
+        try:
+            capture_state = generator.configure_input_capture(output_dir, bac_file, capture_mode)
+        except (OSError, ValueError) as exc:
+            print(f"❌ BAC 输入捕获配置失败：{exc}")
+            return 1
+        if capture_state.get("status") == "failed":
+            print(f"❌ BAC 输入捕获未就绪：{capture_state}")
+            return 1
     else:
         print("ℹ️  BAC 贡献记录已通过 --disable-bac 显式关闭；之后可移除该参数重新启用。")
+
+    variables.update(generator._bac_notes(bac_file, bac_enabled, capture_state))
 
     # 生成文件
     agents_content = generator.generate_agents_md(variables)

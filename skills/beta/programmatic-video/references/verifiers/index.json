@@ -1,0 +1,111 @@
+{
+  "protocol": "bensz-pack-index-v1",
+  "package_kind": "verifier",
+  "entries": [
+    {
+      "directory": "master-conformance",
+      "id": "bensz.video.master-conformance",
+      "version": "1.0.0",
+      "classification": "domain",
+      "aliases": [],
+      "tags": ["video", "timeline", "audio"],
+      "contract": "VERIFIER.md",
+      "mode": "rule",
+      "assurance_tier": "deterministic",
+      "components": [
+        {
+          "id": "compare",
+          "type": "script",
+          "entrypoint": "scripts/verify.py",
+          "required": true,
+          "assurance": "deterministic",
+          "side_effects": "read_only"
+        }
+      ]
+    },
+    {
+      "directory": "intent-clarity",
+      "id": "bensz.video.intent-clarity",
+      "version": "1.0.0",
+      "classification": "semantic",
+      "aliases": [],
+      "tags": ["video", "creative", "audience", "semantic"],
+      "capabilities": ["video.intent-communication", "video.audience-comprehension"],
+      "evidence_requirements": ["brief", "master_video", "observation_protocol"],
+      "uncertainty_policy": {
+        "missing_evidence": "wait",
+        "no_visual_observation": "unchecked",
+        "observer_disagreement": "manual_review"
+      },
+      "contract": "VERIFIER.md",
+      "mode": "prompt",
+      "assurance_tier": "llm_judge",
+      "components": [
+        {
+          "id": "independent-observer",
+          "type": "agent",
+          "required": true,
+          "assurance": "llm_judge",
+          "side_effects": "none",
+          "evidence_refs": ["brief", "master_video", "observation_protocol"]
+        }
+      ]
+    },
+    {
+      "directory": "visual-hierarchy",
+      "id": "bensz.video.visual-hierarchy",
+      "version": "1.0.0",
+      "classification": "semantic",
+      "aliases": [],
+      "tags": ["video", "creative", "composition", "readability"],
+      "capabilities": ["video.attention-order", "video.visual-readability"],
+      "evidence_requirements": ["brief", "master_video", "observation_protocol", "viewing_spec"],
+      "uncertainty_policy": {
+        "missing_evidence": "wait",
+        "no_target-size_observation": "unchecked",
+        "competing_readings": "manual_review"
+      },
+      "contract": "VERIFIER.md",
+      "mode": "prompt",
+      "assurance_tier": "llm_judge",
+      "components": [
+        {
+          "id": "hierarchy-observer",
+          "type": "agent",
+          "required": true,
+          "assurance": "llm_judge",
+          "side_effects": "none",
+          "evidence_refs": ["brief", "master_video", "observation_protocol", "viewing_spec"]
+        }
+      ]
+    },
+    {
+      "directory": "motion-meaning",
+      "id": "bensz.video.motion-meaning",
+      "version": "1.0.0",
+      "classification": "semantic",
+      "aliases": [],
+      "tags": ["video", "creative", "motion", "continuity"],
+      "capabilities": ["video.motion-causality", "video.transition-meaning"],
+      "evidence_requirements": ["brief", "master_video", "observation_protocol"],
+      "uncertainty_policy": {
+        "missing_evidence": "wait",
+        "no_continuous_observation": "unchecked",
+        "timing_disagreement": "manual_review"
+      },
+      "contract": "VERIFIER.md",
+      "mode": "prompt",
+      "assurance_tier": "llm_judge",
+      "components": [
+        {
+          "id": "motion-observer",
+          "type": "agent",
+          "required": true,
+          "assurance": "llm_judge",
+          "side_effects": "none",
+          "evidence_refs": ["brief", "master_video", "observation_protocol"]
+        }
+      ]
+    }
+  ]
+}

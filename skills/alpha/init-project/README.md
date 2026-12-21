@@ -33,6 +33,7 @@
 - 自动分析项目结构、项目类型和默认语言。
 - 兼容 Windows GBK 等非 UTF-8 控制台；状态符号无法显示时会安全转义，不会把真实业务失败误报为成功。
 - 默认启用 BAC 贡献记录：检查 Python 环境和 `bac` 包，必要时安装，并初始化 `docs/contribution.bac`。
+- 默认配置 Codex / Claude Code 项目级 `UserPromptSubmit` hook，先保存原始用户输入，再用 `input_event_hash` 关联 AI 理解；支持 `auto`、`manual`、`off` 捕获模式和临时 smoke test。
 - 不适合拿来扫描父目录、批量改多个项目，或无边界地覆盖已有文件。
 
 ## 使用示例
@@ -133,11 +134,19 @@ python3 init-project/scripts/generate.py --auto --bac-file docs/audit/contributi
 
 # 随时显式关闭 BAC 初始化步骤
 python3 init-project/scripts/generate.py --auto --disable-bac
+
+# 只生成手动输入捕获协议
+python3 init-project/scripts/generate.py --auto --bac-input-capture-mode manual
+
+# 保留账本但关闭运行时输入捕获
+python3 init-project/scripts/generate.py --auto --disable-bac-input-capture
 ```
 
 关闭后，生成的 `AGENTS.md` 会明确 BAC 当前未启用，不再保留“默认且强制”的启用态指令。
 
 BAC 基于 <https://github.com/huangwb8/bensz-auto-contribution>，用于客观记录人类与 AI 的协作过程和证据，不替代最终署名、责任或合规判断。
+
+`auto` 模式会安全合并 `.codex/hooks.json` 和 `.claude/settings.json`，保留用户 hook 并避免重复追加。当前 BAC 版本没有 `bac input doctor` 时，脚本使用等价的本地检查，并报告 hook、原文保存、幂等重试和 `bac verify` smoke test 状态。
 
 ## 常见问题
 

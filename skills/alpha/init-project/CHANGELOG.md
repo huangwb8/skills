@@ -8,6 +8,11 @@
 
 ### Added（新增）
 
+- **BAC 输入捕获闭环**：版本 `2.4.2 → 2.5.0`；新增 `auto|manual|off` 捕获模式、Codex/Claude Code `UserPromptSubmit` hook 安全合并、临时原文捕获 smoke test、幂等重试检查和本地 doctor 状态输出。
+- 新增 `--bac-input-capture-mode` 与 `--disable-bac-input-capture`，生成的 `AGENTS.md`、README 和 CHANGELOG 明确记录捕获状态、`input_event_hash` 关联规则及公共/私有账本边界。
+
+### Added（新增）
+
 - **项目专属 Skills 目录**：完整初始化新增 `skills/`，用于托管 project-specific Agent Skills；生成的 `AGENTS.md` 明确要求遵循 `huangwb8/skills` 的 `AGENTS.md` 与 `docs/templates` 规范，技能版本号 `2.3.6 → 2.4.0`
 
 - **BAC 贡献记录默认集成**：初始化项目时默认检查 Python 环境和 `bac` 包，必要时安装 `git+https://github.com/huangwb8/bensz-auto-contribution.git`，并初始化贡献托管文件

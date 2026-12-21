@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## [Unreleased]
 
+## [5.1.6] - 2026-12-21
+
+### Added（新增）
+
+- 新增 beta [programmatic-video](skills/beta/programmatic-video/README.md)，支持代码渲染、镜头恢复与分层审片；仅显式指定 beta 源时安装。设计取舍并入[实施计划](docs/plans/programmatic-video.md)，6 份调研与验证材料已在本地归档，旧目录引用已清理。
+  - macOS 双路线实渲、59 项定向回归与 192 项 Kernel 测试通过。单题对照中两组均交付可播放视频，使用 Skill 的版本可独立复建，尚不能据此判断效率或审美优势。未完成跨平台、整片实时观看及听音验收。
+- beta `programmatic-video` 增加三个面向开放性创作原则的 advisory Verifier，覆盖意图传达、视觉层级和动作意义；技术 `master-conformance` 仍为 required。
+- `init-project` 升级到 `2.5.0`：新增 BAC 输入捕获闭环，支持 `auto|manual|off` 捕获模式、Codex/Claude Code `UserPromptSubmit` hook 安全合并、临时原文捕获 smoke test、幂等重试检查和本地 doctor 状态输出；新增 `--bac-input-capture-mode` 与 `--disable-bac-input-capture`，生成的 `AGENTS.md`、README 和 CHANGELOG 记录捕获状态、`input_event_hash` 关联规则及公共/私有账本边界；SKILL.md 正文重排为执行契约骨架，README 补充捕获模式示例。
+
+### Changed（变更）
+
+- 发布仓库 v5.1.6：根级双语 README 与最新源代码对齐——`init-project` 描述补充 BAC 输入捕获能力，Beta 候选 Skill 补入 `programmatic-video` 入口与显式安装命令，README pair 校验通过；`Prompts.md` 版本提示词对齐 5.1.6。BSK `2.1.6` 与 BSI `1.0.2` 的源码均已是目标版本，按条件跳过版本对齐、PyPI 上传与本机重装。
+
+### Validation（验证）
+
+- 根级 pytest 运行 `tests/test_programmatic_video_verifiers.py` 与 `tests/test_programmatic_video.py`：3 项通过，12 项集成用例按设计跳过（依赖已安装副本、FFmpeg 与托管 BSK）。双语 README pair 检查通过（headings=29、code_fences=28、relative_links=28）。
+- 此轮未在 Linux 或 Windows 运行安装验证。
+
 ## [5.1.5] - 2026-11-29
 
 ### Added（新增）
