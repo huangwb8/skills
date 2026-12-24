@@ -1,10 +1,12 @@
 # humanization — 通用语言润色
 
-[English](README_EN.md) · [执行规范](SKILL.md) · [参数配置](config.yaml) · [回归与评测](references/regression-cases.md)
+[English](README_EN.md) · [执行规范](SKILL.md) · [参数配置](config.yaml) · [回归与评测](references/regression-cases.md) · [机器味线索](references/community-tells.md)
 
 把已有文字写得更自然、清楚、连贯。文章、邮件、报告、日常说明、学术和技术文本都可直接润色。先理解内容和写作意图，再调整句段衔接、节奏与语气。首轮稿按语义审查流程处理，终润色 T1 交给独立编辑模型充分重写。
 
 本发布包含防御性表达专项审查。已有安装副本需经安装器更新后才能使用下述行为。
+
+本发布还增加了社区常见的机器味线索参考。`delve`、`robust`、`seamless`、`leverage`、`underscore`、`tapestry`，以及“值得注意的是”“边界清晰”等表达只作为上下文线索，不是禁词。只有空泛、重复或掩盖具体对象和动作时才改写；技术含义准确时保留。
 
 润色时会检查原文明确的选择是否被改成含糊的“各有利弊”，以及连续段落是否反复辩解、遮蔽实际判断。原文确实未作选择、证据不足或独立章节需要重复提醒时，会保留相应表达。例如，“我们选择本地索引，因为当前场景需要离线使用”应保留选择及理由，不改成“应综合考虑后再选择”。
 
@@ -155,7 +157,7 @@ python3 skills/alpha/humanization/scripts/check_revision.py original.txt revised
 
 ## 评测与局限
 
-[回归样例](references/regression-cases.md) 覆盖文章、邮件、说明、英文编辑、句段推进、伪对立、过度结构化、解释不足、专业边界、免改、LaTeX 和语域差异，并给出八维量表与匿名评审入口。[自然写作原则](references/natural-writing.md) 解释正向组织方法，[模式参考](references/machine-patterns.md) 用于定位具体障碍。[防御性表达参考](references/defensive-writing.md) 以五个问题、六类信息功能区分无效包装与必要限定；关键词命中只作线索。
+[回归样例](references/regression-cases.md) 覆盖文章、邮件、说明、英文编辑、句段推进、伪对立、过度结构化、解释不足、专业范围、免改、LaTeX 和语域差异，并给出八维量表与匿名评审入口。[自然写作原则](references/natural-writing.md) 解释正向组织方法，[模式参考](references/machine-patterns.md) 用于定位具体障碍。[社区常见的机器味线索](references/community-tells.md) 汇总公开词表和讨论中的高频词、短语与中文处理规则。[防御性表达参考](references/defensive-writing.md) 以五个问题、六类信息功能区分无效包装与必要限定；关键词命中只作线索。
 
 自动测试可发现字面保护和格式回归，不能证明文章更自然。小样本同模型 Agent 比较只作初步证据，仍需要真实长文、重复盲评和用户反馈；合成评测可检查协议和构造案例，不能证明真实写作效果或新增门禁的增量收益；不将自评或参考改写当成实测成功。
 

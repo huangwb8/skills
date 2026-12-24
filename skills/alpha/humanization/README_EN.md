@@ -1,10 +1,12 @@
 # humanization — Natural prose editing
 
-[中文](README.md) · [Execution contract](SKILL.md) · [Configuration](config.yaml) · [Regression and evaluation](references/regression-cases.md)
+[中文](README.md) · [Execution contract](SKILL.md) · [Configuration](config.yaml) · [Regression and evaluation](references/regression-cases.md) · [Machine-like tells](references/community-tells.md)
 
 Make existing prose clearer and easier to follow. The Skill works with articles, emails, reports, everyday explanations, academic writing and technical documents. It starts by understanding the content and the author's intent, then improves how sentences and paragraphs develop, connect and sound. The first draft follows the semantic review workflow, while the final T1 pass is given to an independent editor model with room to rewrite fully.
 
 This release includes a dedicated defensive-framing review. Existing installations need an installer update to use the behavior described below.
+
+It also adds a reference for machine-like tells repeated in public editing tools and discussions. `delve`, `robust`, `seamless`, `leverage`, `underscore`, `tapestry`, and phrases such as “it’s worth noting” are clues, not banned words. Rewrite them only when they are vague, repetitive or hiding a concrete object or action. Keep them when the technical meaning is accurate.
 
 Editing checks whether a clear choice in the source has become a vague statement that both options have merits, and whether successive paragraphs keep defending the text instead of developing its actual claims. An unresolved choice, insufficient evidence or a warning needed in independently read sections remains valid. For example, “We choose local indexing because this setting requires offline access” should retain the choice and its reason rather than become “The options should be considered before choosing.”
 
@@ -155,7 +157,7 @@ Exit `0` means the covered lexical protection checks passed, `1` means differenc
 
 ## Evaluation and limits
 
-[Regression cases](references/regression-cases.md) cover articles, emails, explanations, English editing, progression, false contrasts, excessive structure, missing explanation, professional boundaries, no-change cases, LaTeX and register differences, with an eight-dimension rubric and an anonymous review procedure. [Natural writing principles](references/natural-writing.md) explain positive organization; the [pattern reference](references/machine-patterns.md) helps locate specific obstacles. The [defensive-writing reference](references/defensive-writing.md) uses five questions and six functional categories to distinguish empty framing from necessary qualifications; keyword matches are clues only.
+[Regression cases](references/regression-cases.md) cover articles, emails, explanations, English editing, progression, false contrasts, excessive structure, missing explanation, professional scope, no-change cases, LaTeX and register differences, with an eight-dimension rubric and an anonymous review procedure. [Natural writing principles](references/natural-writing.md) explain positive organization; the [pattern reference](references/machine-patterns.md) helps locate specific obstacles. [Community machine-like tells](references/community-tells.md) summarizes recurring words, phrases and the Chinese handling rule for “boundary”. The [defensive-writing reference](references/defensive-writing.md) uses five questions and six functional categories to distinguish empty framing from necessary qualifications; keyword matches are clues only.
 
 Automated tests can detect lexical and formatting regressions, not prove better prose. Small comparisons judged by Agents using the same model provide preliminary evidence only. Real long-form texts, repeated blind reviews and user feedback remain necessary; synthetic evaluations can check the protocol and constructed cases, but cannot establish real writing quality or the incremental benefit of the added gate. Self-assessment and illustrative revisions are not successful benchmark runs.
 
