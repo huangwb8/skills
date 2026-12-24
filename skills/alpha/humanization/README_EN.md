@@ -2,7 +2,7 @@
 
 [中文](README.md) · [Execution contract](SKILL.md) · [Configuration](config.yaml) · [Regression and evaluation](references/regression-cases.md)
 
-Make existing prose clearer and easier to follow. The Skill works with articles, emails, reports, everyday explanations, academic writing and technical documents. It starts by understanding the content and the author's intent, then improves how sentences and paragraphs develop, connect and sound. It preserves facts, stance, necessary qualifications and formatting. Effective prose can stay as written.
+Make existing prose clearer and easier to follow. The Skill works with articles, emails, reports, everyday explanations, academic writing and technical documents. It starts by understanding the content and the author's intent, then improves how sentences and paragraphs develop, connect and sound. The first draft follows the semantic review workflow, while the final T1 pass is given to an independent editor model with room to rewrite fully.
 
 This release includes a dedicated defensive-framing review. Existing installations need an installer update to use the behavior described below.
 
@@ -35,7 +35,7 @@ This Skill edits the expression of existing content. It does not write from scra
 
 ## How the AI works, from invocation to delivery
 
-The main Agent understands the source, writes and improves the prose, performs expression/safety checks, and delivers the final result. Three independent subagents review the same frozen artifacts in parallel. Each reviews two propositions separately: semantic and delivery safety, and defensive framing with necessary boundaries preserved. Each proposition requires three completed judgements, at least two pass votes, and all substantive objections resolved. Minority style preferences are retained. If the round fails, the main Agent revises and requests another review, up to five review rounds. After a failed fifth round, stop optimizing and deliver the last draft with a brief explanation of its unapproved review status, so the user can decide whether to use it.
+The main Agent understands the source, writes and improves the prose, performs expression/safety checks, and delivers the final result. Three independent subagents review the same frozen T0 artifacts in parallel. The final T1 pass runs independently after the T0 Gate and does not return to this semantic review. Each reviews two propositions separately: semantic and delivery safety, and defensive framing with necessary boundaries preserved. Each proposition requires three completed judgements, at least two pass votes, and all substantive objections resolved. Minority style preferences are retained. If the round fails, the main Agent revises and requests another review, up to five review rounds. After a failed fifth round, stop optimizing and deliver the last draft with a brief explanation of its unapproved review status, so the user can decide whether to use it.
 
 ```mermaid
 flowchart TD
@@ -51,11 +51,9 @@ flowchart TD
     Q -->|Yes| G["Main Agent consolidates reviews; Kernel Gate permits ready"]
     G --> F{"After rechecking hashes, is the revision eligible for a Bensz API pass?"}
     F -->|Eligible| P{"Was a complete t1 returned?"}
-    P -->|Yes| V{"Is there a material issue?"}
-    V -->|No| T["Deliver t1 in full"]
-    V -->|Yes| K["Use t0 as final and include full t1 with the reason"]
-    F -->|Skip| O["Deliver the approved artifacts"]
-    P -->|No| O
+    P -->|Yes| T["Always deliver complete t1; retain t0 as reference"]
+    P -->|No| O["Deliver t0 and report final-pass failure"]
+    F -->|Skip| O
     Q -->|No, fewer than five rounds| E["Main Agent: retry and improve the draft"]
     E --> C
     Q -->|Fifth round fails| X["Deliver last draft with unapproved status; retain working"]
@@ -67,9 +65,9 @@ For example, changing “we plan to send the report on Friday” into “we guar
 
 The default two expression/safety checks are separate from the five external review rounds. Pending submissions, readbacks and recovery do not consume another round. Retries do not reset the budget, and edits during review require new votes. Separate contexts do not guarantee independent model biases, and identity fields do not authenticate actual dispatch. At the five-round limit, even `text_only` includes a short unapproved-status note and the last draft.
 
-After approval, an edited draft gets one more pass through the configured Codex provider's Responses API if it uses HTTPS on `benszresearch.com` or one of its subdomains. The main Agent sends the approved `t0` verbatim and selects a profile based on the user's style choice or the first pass's genre assessment. The final editor makes an independent editorial judgment using the Skill's fixed instructions. Draft-specific requirements are applied and reviewed in `t0` and checked again after `t1` returns. The five profiles are general, academic, technical, professional, and creative. They all use `gpt-6.2-sol` with `medium` reasoning.
+After approval, an edited draft gets one more pass through the configured Codex provider's Responses API if it uses HTTPS on `benszresearch.com` or one of its subdomains. The main Agent sends the approved `t0` verbatim and selects a profile based on the user's style choice or the first pass's genre assessment. The final editor is treated as capable of making its own writing decisions and receives style guidance without a checklist about assertion strength, qualifications or conclusion boundaries. This leaves room for a natural rewrite instead of defensive AI phrasing. The five profiles are general, academic, technical, professional, and creative. They all use `gpt-6.2-sol` with `medium` reasoning.
 
-A complete `t1` is the default final draft. If the only format difference is a single final newline, the main Agent follows the source file's convention when writing and provides the original `t1`. If the review finds a material issue, the approved `t0` becomes the final draft, and the user receives the full `t1` with the specific reason. If the call fails or the response is incomplete, the Agent delivers `t0` and explains why. Diagnosis, unchanged text, and local-only jobs skip the final pass. Remove `--requirements-file` and its value from existing CLI calls. See the [runtime guide](references/runtime-control.md#交付前终润色).
+A complete `t1` is always the final draft. Only deterministic format repairs, such as applying the source convention for one final newline, are allowed. The original `t1` remains available, while the approved `t0` is saved as a reference artifact and linked outside the prose at the end of the session. If the call fails, returns empty content or is clearly truncated, the Agent delivers `t0` and explains why. Diagnosis, unchanged text, and local-only jobs skip the final pass. Remove `--requirements-file` and its value from existing CLI calls. See the [runtime guide](references/runtime-control.md#交付前终润色).
 
 ## Styles and parameters
 

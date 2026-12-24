@@ -19,11 +19,11 @@ CHECK_REVISION = SCRIPT.with_name("check_revision.py")
 
 # UTF-8 digests of the approved system prompts, independent of the production constants.
 PROMPT_HASHES = {
-    "general": "221ea607b3a47d827c3551a20ae7a9e063c3a7ea1c8100b8f0daa601f4f20b44",
-    "academic": "8fac017c1a6a6e85adba752e14a59db1ece01cb7f189a3e327553b9c923ac24b",
-    "technical": "f2bd851d9386194afa3827910e4844a15ca3d03e3ef0eaa748c97b07014a3601",
-    "professional": "670fbc4254e0870870e10fdb2cfecc3ed7709f50488176935794c413456074e6",
-    "creative": "43384d176da7efbde2bf0960672a012c235ec7d37b046662dedcde00736950e2",
+    "general": "f93b679751d468ff3ba119f37a34cbc7ec3d286268096321ae098f1978d3e0ff",
+    "academic": "b8bf590da6dceadba9a4dd01831d83e5c894d11ca18d031f94df6af41ca87ae0",
+    "technical": "8d00d03d67ff5ec6f53e8d5cef9384f886abaf253dcd2641c193e87222db4b48",
+    "professional": "7539debfe4de183dc4ccbe68288b1b78153b24bfa877f7cbe529b45a02d9dea4",
+    "creative": "cad4be2c7d2b9e2006458a10d44f105eeaa40582ca0b8eb7976164e015df106e",
 }
 T0_TO_T1 = {
     "auto": "general",
@@ -40,6 +40,17 @@ def test_final_profiles_cover_the_configured_t0_styles():
     config = yaml.safe_load((SCRIPT.parents[1] / "config.yaml").read_text(encoding="utf-8"))
     assert config["style_profiles"].keys() == T0_TO_T1.keys()
     assert ENTRY["PROMPTS"].keys() == PROMPT_HASHES.keys()
+
+
+def test_final_pass_prompt_allows_human_rewrite_without_defensive_checklists():
+    constraints = ENTRY["EDITING_CONSTRAINTS"]
+    assert "格式规范" in constraints and "引用" in constraints and "代码" in constraints
+    assert "断言强度" not in constraints
+    assert "结论边界" not in constraints
+    assert "必要限定" not in constraints
+    assert all("断言强度" not in prompt for prompt in ENTRY["PROMPTS"].values())
+    assert all("结论边界" not in prompt for prompt in ENTRY["PROMPTS"].values())
+    assert all("限定条件" not in prompt for prompt in ENTRY["PROMPTS"].values())
 
 
 @pytest.mark.parametrize("url", [
@@ -234,7 +245,7 @@ def test_http_errors_do_not_print_response_or_draft(tmp_path, monkeypatch, capsy
     ("## 操作\n\n先运行 `tool --check`。见[附录](notes.md)。\n", ["line_structure_changed"]),
 ])
 def test_final_candidate_protection_evidence(tmp_path, candidate, differences):
-    """Exercise the checker used during final review, where the Agent selects t1 or t0."""
+    """Exercise the optional mechanical checker retained for protected assets."""
     draft = tmp_path / "t0.md"
     returned = tmp_path / "t1.md"
     draft.write_bytes("## 操作\n先运行 `tool --check`。见[附录](notes.md)。\n".encode())
