@@ -7,27 +7,29 @@
 
 skill_info:
   name: git-commit              # 技能名称（与目录名一致）
-  version: 2.2.0                # 当前版本（动态语言检测）
-  description: "仅用 Git 分析改动并生成 conventional commit 信息（可选 emoji），默认自动 push"  # 技能描述（最大 1024 字符）
+  version: 2.2.1
+  description: "按项目范围提交 Git 改动或生成 Conventional Commits 信息"
   author: "Bensz Conan"
   category: "git"               # 技能分类（normal/git/data-analysis/devops 等）
 
 # 工作模式配置
 modes:
+  default_scope: "workspace"    # 当前项目目录，只有明确指定才能扩大范围
+  notify_outside: true          # 结束时仅提醒范围外仍有变动
   # 默认模式（auto/review）
   default: "auto"               # auto: AI 自主决策；review: 关键步骤需用户确认
   # 自动模式行为
   auto:
-    auto_stage: true            # 暂存区为空时自动 git add -A
-    auto_stage_untracked: true  # 暂存区非空但存在未跟踪文件时，自动补齐未跟踪文件到暂存区
-    auto_split: true            # 达到阈值时自动拆分提交
+    auto_stage: true            # 范围内无暂存时，自动暂存范围内改动
+    auto_stage_untracked: true  # 仅补齐范围内未被忽略的新文件
+    auto_split: false           # 默认一个 commit，仅按用户明确要求拆分
     auto_commit: true           # 直接提交，不询问确认
     auto_push: true             # 提交成功后自动 push
   # 审核模式行为（当传入 --review 参数时）
   review:
-    prompt_stage: true          # 暂存区为空时提示用户选择
+    prompt_stage: true          # 提示用户确认范围内暂存方式
     prompt_untracked: true      # 存在未跟踪文件时提示是否补齐（可选仅暂存未跟踪文件）
-    prompt_split: true          # 给出拆分建议，询问是否接受
+    prompt_split: false         # --review 本身不触发拆分
     prompt_commit: true         # 显示 commit message，询问是否确认
     prompt_push: true           # 提交成功后询问是否推送
 
@@ -57,11 +59,11 @@ emoji_map:
   ci: "👷"
   revert: "⏪️"
 
-# 拆分提交的阈值
+# 仅在用户要求拆分或评估时参考，不限制默认单次提交
 split_thresholds:
-  max_lines: 300  # 单次提交最大改动行数
-  max_dirs: 5     # 跨越的顶级目录数
-  max_files: 20   # 单次提交最大文件数
+  max_lines: 300
+  max_dirs: 5
+  max_files: 20
 
 # 提交信息约束
 message_constraints:
@@ -73,7 +75,7 @@ message_constraints:
 #
 # 语言选择优先级（从高到低）：
 # 1. 用户明确指定：通过 --lang zh 或 --lang en 参数
-# 2. 最近 5 次 commit 的主体语言：统计最近 5 次提交信息的语言，以多数为准
+# 2. 当前范围最近 5 次 commit 的主体语言：统计最近 5 次提交信息的语言，以多数为准
 #    - 例如：3 次简体中文 + 2 次英文 → 使用简体中文
 #    - 例如：2 次中文 + 3 次英文 → 使用英文
 #    - 平局时优先使用用户设备默认语言

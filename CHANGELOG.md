@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## [Unreleased]
 
+### Changed（变更）
+
+- [git-commit](skills/alpha/git-commit/README.md) 默认仅为当前工作区创建一个提交，保留自动推送。隔离其他项目已暂存的内容，结束时提醒外部变动。macOS 上通过结构严格检查和 8 个临时 Git 场景，详见[验证记录](skills/alpha/git-commit/CHANGELOG.md)。
+
 ## [5.1.6] - 2026-12-21
 
 ### Added（新增）
