@@ -7,9 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## [Unreleased]
 
+## [5.1.7] - 2027-01-01
+
+### Added（新增）
+
+- [humanization](skills/alpha/humanization/README.md) 升级到 `3.2.5`：新增社区机器味线索参考，汇总公开编辑工具、Hacker News、Wikipedia 词表和研究中反复出现的机器味词语、固定短语与结构线索；增加中文“边界”处理规则，只有“边界”掩盖范围、条件、责任或具体动作时才改写。
+
 ### Changed（变更）
 
-- [git-commit](skills/alpha/git-commit/README.md) 默认仅为当前工作区创建一个提交，保留自动推送。隔离其他项目已暂存的内容，结束时提醒外部变动。macOS 上通过结构严格检查和 8 个临时 Git 场景，详见[验证记录](skills/alpha/git-commit/CHANGELOG.md)。
+- [AGENTS.md](AGENTS.md) 将专家可读性与最小充分表达纳入 Skill 开发，用删除测试审查正文和参考资料。迁移时可精简示例，须保留关键判断依据和执行契约。已核对固定骨架、公共约束和 `CLAUDE.md` 自动引用，`git diff --check` 通过。
+- [git-commit](skills/alpha/git-commit/README.md) 升级到 `2.2.1`：默认仅为当前工作区创建一个提交，保留自动推送。隔离其他项目已暂存的内容，结束时提醒外部变动；`SKILL.md` 正文规范化为执行契约骨架，补齐输入、输出、校验、失败恢复和公共约束摘要，既有功能语义保持不变。macOS 上通过结构严格检查和 8 个临时 Git 场景，详见[验证记录](skills/alpha/git-commit/CHANGELOG.md)。
+- [humanization](skills/alpha/humanization/README.md) 的 T1 交付契约变更为强制交付：取得完整终润色稿后以其为正式稿，只允许修复确定的格式错误，已审稿另存为参考，API 失败、空响应或明显截断时交付已审稿；重写 T1 终润色提示词，假定终润色模型具备独立的人类化写作判断力，并抑制模板化套话与防御性 AI 腔。根级双语 README 同步该契约。
+- 发布仓库 v5.1.7：根级双语 README 与最新源代码对齐——humanization 描述改为强制交付完整终润色稿的新契约，移除“实质问题时改用已审稿”的旧回退语义，README pair 校验通过；`Prompts.md` 版本提示词对齐 5.1.7。BSK `2.1.6` 与 BSI `1.0.2` 的源码均已是目标版本，按条件跳过版本对齐、PyPI 上传与本机重装。
+
+### Validation（验证）
+
+- write-readme pair 校验 PASS（headings=29、code_fences=28、relative_links=28）。git-commit 的结构严格检查与 8 个临时 Git 场景、humanization 的终稿回归测试已在各自变更记录留痕（macOS）。本轮未在 Linux 或 Windows 验证。
 
 ## [5.1.6] - 2026-12-21
 
