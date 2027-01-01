@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## [Unreleased]
 
+## [5.1.8] - 2027-01-01
+
+### Changed（变更）
+
+- [auto-draw-plot](skills/alpha/auto-draw-plot/README.md)（版本保持 `0.3.7`）同步外部开发源更新：预检、生成和编辑默认模型从 `gpt-image-2.5-flare` 切换为 `gpt-image-2.6-flare`，可显式选择 `gpt-image-2.6-sunburst`、2.5 系列及 `gpt-image-2`；请求 SVG/GIF/complexity 等仅 2.6 支持的能力而显式指定了不兼容模型时，提交前报错，不自动换模型。`config.yaml` 白名单、脚本默认常量、CLI 帮助与 README/SKILL 文档同步。
+- 发布仓库 v5.1.8：`Prompts.md` 版本提示词对齐 5.1.8；根级双语 README 无需变更——auto-draw-plot 的 README 描述为能力级，不受默认模型切换影响。BSK `2.1.6` 与 BSI `1.0.2` 的源码均已是目标版本，按条件跳过版本对齐、PyPI 上传与本机重装。
+
+### Validation（验证）
+
+- v5.1.8 发版提交与轻量 tag 已推送，GitHub Release 已创建。auto-draw-plot 为外部托管同步目录，本仓库不承担其功能测试；本轮变更仅默认模型常量与文档同步，未运行其端点测试。
+
 ## [5.1.7] - 2027-01-01
 
 ### Added（新增）

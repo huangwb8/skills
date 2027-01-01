@@ -34,7 +34,7 @@ directories:
 api:
   env_path: "~/.bensz-skills/config/remote.env"
   provider_priority:
-    - "gpt-image-2.5-flare"
+    - "gpt-image-2.6-flare"
     - "nano_banana"
   default_provider: "auto"
   allow_provider_fallback: false
@@ -42,13 +42,13 @@ api:
   codex_config_path: "~/.codex/config.toml"
   codex_auth_path: "~/.codex/auth.json"
   gpt_image_2:
-    model: "gpt-image-2.5-flare"
+    model: "gpt-image-2.6-flare"
     provider: "gpt-image-2"
     allowed_models:
-      - "gpt-image-2.5-flare"
-      - "gpt-image-2.5-sunburst"
       - "gpt-image-2.6-flare"
       - "gpt-image-2.6-sunburst"
+      - "gpt-image-2.5-flare"
+      - "gpt-image-2.5-sunburst"
       - "gpt-image-2"
     allowed_base_domains:
       - "benszresearch.com"

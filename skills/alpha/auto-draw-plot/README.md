@@ -36,11 +36,11 @@
 - max_rounds：3
 ```
 
-尺寸可以用自然语言写在 Prompt 里作为布局参考，例如 `画布比例：16:9`、`期望布局：1800 x 1697`。如果你直接运行脚本，`--canvas-width` 和 `--canvas-height` 只影响布局提示，不承诺最终像素。为控制真实调用成本，OpenAI 图片模型默认使用 `gpt-image-2.5-flare`，并显式请求 `quality=low`、最小方形原生尺寸 `1024x1024` 和 `output_format=jpeg`。
+尺寸可以用自然语言写在 Prompt 里作为布局参考，例如 `画布比例：16:9`、`期望布局：1800 x 1697`。如果你直接运行脚本，`--canvas-width` 和 `--canvas-height` 只影响布局提示，不承诺最终像素。OpenAI 图片模型默认使用 `gpt-image-2.6-flare`，并显式请求 `quality=low`、最小方形原生尺寸 `1024x1024` 和 `output_format=jpeg`。
 
 ## GPT Image 2.6：矢量图、动图与标注编辑
 
-支持显式选择 `gpt-image-2.6-flare`（交互迭代）与 `gpt-image-2.6-sunburst`（细节构图）。默认模型仍为 `gpt-image-2.5-flare`；请求 SVG/GIF 或 complexity 时请明确选 2.6，脚本不会静默更换模型。
+不传 `--provider` 时，脚本优先使用 `gpt-image-2.6-flare`。需要 Sunburst 时传入 `--provider gpt-image-2.6-sunburst`。两款模型都支持 SVG、GIF 和 `complexity`。若显式选择旧模型并请求这些能力，脚本会在提交前报错。
 
 `mode` 与 `output_format` 独立。例如，技术路线图可用 `roadmap + svg`，动态机制展示可用 `schematic + gif`。原生格式通过 BenszAPI Images generations/edits 或默认异步 jobs 提交；上游需使用已确认支持相应能力、且在账号 `extra.openai_images_native_formats` 显式声明 `svg`／`gif` 的 API Key 通道；OAuth bridge 明确拒绝这两种原生格式。服务端提交前检查能力，成功结果逐张验证真实字节。未支持时会明确失败，不降级成 JPEG，也不跨 provider 重试。配置方法见 [服务端能力说明](../../docs/OpenAI图片桥接说明.md#原生格式能力声明与结果验证)。
 
@@ -172,9 +172,9 @@ OpenAI 图片模型默认固定请求最低成本的 `1024x1024` 原生尺寸；
 
 图片生成默认使用 `auto` provider 选择：运行前按优先级寻找一个配置、连接和鉴权检查通过的图片 provider。这里的 `/v1/models` 探测不执行完整 Images 计费资格检查，因此输出 `connectivity/authentication_ok` 只表示“能连通且 Key 可鉴权”，不表示当前请求已经 `generation_eligible`。真实生成资格以 `/images/jobs/generations` 或 `/images/jobs/edits` 的 submit 响应为准。
 
-生成过程中默认不跨模型回退；如果你明确要求“用 `gpt-image-2.5-sunburst` 画图”或“用 `gpt-image-2` 画图”，对应模型失败时会停止并报告原因，不会自动改用 Nano Banana / Gemini。只有你明确说“provider 故障时可以换模型”时，才允许开启 provider fallback；订阅、余额、权限、overage、计费服务错误，以及 submit 空/非 JSON 等无法确认 job 是否已创建的协议错误，即使开启该选项也不会跨 provider，以免掩盖真实业务故障或重复生成计费。
+生成过程中默认不跨模型回退；如果你明确要求“用 `gpt-image-2.6-sunburst` 画图”或“用 `gpt-image-2` 画图”，对应模型失败时会停止并报告原因，不会自动改用 Nano Banana / Gemini。只有你明确说“provider 故障时可以换模型”时，才允许开启 provider fallback；订阅、余额、权限、overage、计费服务错误，以及 submit 空/非 JSON 等无法确认 job 是否已创建的协议错误，即使开启该选项也不会跨 provider，以免掩盖真实业务故障或重复生成计费。
 
-`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst` 与 `gpt-image-2` 共享 OpenAI Images provider，默认主动使用 Sub2API 的 image job endpoint：文本出图提交到 `/v1/images/jobs/generations`，参考图编辑提交到 `/v1/images/jobs/edits`。配置为 `https://<subdomain>.benszresearch.com` 的根地址时，客户端会在安全校验后自动规范为 `.../v1`；已显式配置 `/v1` 时保持不变。这样长耗时图片任务会在服务端 job 中运行，客户端只负责轮询，避免同步 `/v1/images/generations` 或 `/v1/images/edits` 长连接更容易暴露在 504 风险下。
+`gpt-image-2.6-flare`、`gpt-image-2.6-sunburst`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst` 与 `gpt-image-2` 共享 OpenAI Images provider，默认主动使用 Sub2API 的 image job endpoint：文本出图提交到 `/v1/images/jobs/generations`，参考图编辑提交到 `/v1/images/jobs/edits`。配置为 `https://<subdomain>.benszresearch.com` 的根地址时，客户端会在安全校验后自动规范为 `.../v1`；已显式配置 `/v1` 时保持不变。这样长耗时图片任务会在服务端 job 中运行，客户端只负责轮询，避免同步 `/v1/images/generations` 或 `/v1/images/edits` 长连接更容易暴露在 504 风险下。
 
 同步接口只作为兼容回退：当 job endpoint 明确返回 404/405/501 时，脚本才会改用旧同步端点。服务端尚未确认持久幂等语义前，submit 固定只提交一次；`BILLING_PRICING_NOT_CONFIGURED` 等 `retryable=false` 错误不会退避重试，`2xx` 空/非 JSON 响应也不会重放，poll/result 的临时故障独立处理。JSON 与 multipart 请求都会发送单次生成的安全 `X-Client-Request-ID`；此类协议错误会在 `image-debug/gpt-image-2-error.json` 中记录服务端回传的安全 `X-Request-ID` / `X-Client-Request-ID`、HTTP 状态、origin/path、Content-Type、声明/实际长度、正文 SHA-256、首字节类别和重定向变化，但不会保存 query、鉴权头、prompt 或原始响应正文。参考图证据同样只记录 SHA-256，不记录 API Key 或内部订阅明细。
 
@@ -189,10 +189,11 @@ Skill 将采纳的设计原则与来源写入现有 `prompt-plan.json` 和 `anal
 推荐配置在 `~/.bensz-skills/config/remote.env` 或环境变量中。如果只使用 OpenAI 图片模型，不需要配置 Gemini。
 
 ```bash
-# OpenAI 图片模型主路径；不设置 OPENAI_IMAGE_MODEL 时默认 gpt-image-2.5-flare
+# OpenAI 图片模型配置
 OPENAI_BASE_URL=https://api.benszresearch.com/v1
 OPENAI_API_KEY=你的密钥
-OPENAI_IMAGE_MODEL=gpt-image-2.5-flare
+# 使用 --provider openai 时可通过此项指定模型，省略时默认 gpt-image-2.6-flare
+OPENAI_IMAGE_MODEL=gpt-image-2.6-flare
 
 # Nano Banana/Gemini 图片 provider 路径（仅在使用该 provider 或明确允许图片回退时需要）
 GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta
@@ -218,7 +219,7 @@ Prompt 调用是推荐用法；当你需要固定参数、批量跑图或接入�
 ```bash
 python3 auto-draw-plot/scripts/run_draw_plot.py \
   --mode roadmap \
-  --provider gpt-image-2.5-flare \
+  --provider gpt-image-2.6-flare \
   --request-text "画一张白底技术路线图：三阶段研究任务，包含风险控制和验证闭环。" \
   --canvas-width 1800 \
   --canvas-height 1697 \

@@ -18,7 +18,12 @@ from common import (
 )
 from evaluate_image import evaluate_image, heuristic_evaluation
 from generate_image import generate_image
-from image_provider_client import ImageProviderConfig, health_check_image_provider, write_image_with_format_contract
+from image_provider_client import (
+    PROVIDER_HELP,
+    ImageProviderConfig,
+    health_check_image_provider,
+    write_image_with_format_contract,
+)
 from init_workspace import init_workspace
 from image_formats import FORMATS, GENERATION_ONLY_FORMATS, resolve_output_format, validate_image_options
 from modes import DrawMode, mode_prompt_lines, resolve_mode
@@ -644,7 +649,7 @@ def main() -> None:
     parser.add_argument("--markup", default="", help="与单张原图尺寸一致的透明 PNG 标注层")
     parser.add_argument("--api-env", default="", help="remote.env 路径")
     parser.add_argument("--mode", default="", help="绘图模式：general（默认）/ roadmap / schematic")
-    parser.add_argument("--provider", default="auto", help="图片 provider/model：auto（默认）/ gpt-image-2.5-flare / gpt-image-2.5-sunburst / gpt-image-2.6-flare / gpt-image-2.6-sunburst / gpt-image-2 / nano_banana")
+    parser.add_argument("--provider", default="auto", help=PROVIDER_HELP)
     parser.add_argument(
         "--allow-provider-fallback",
         action="store_true",

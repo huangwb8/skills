@@ -1,6 +1,6 @@
 ---
 name: auto-draw-plot
-description: 根据用户描述生成高质量绘图 prompt，并按通用、roadmap、schematic 模式通过 BenszAPI 直接完成 GPT Image 2.6/2.5 Flare、Sunburst、gpt-image-2 或 Nano Banana/Gemini 出图、编辑和多轮迭代，支持 2.6 原生 SVG、GIF、complexity 与标注编辑；这是自包含的图片生成工作流，选中后不得调用或依赖 imagegen，除非用户明确要求同时使用 imagegen。
+description: 当用户要求生成图片、编辑参考图、绘制技术路线图或机制图时使用。根据需求编写绘图 prompt，通过 BenszAPI 直接出图并支持多轮迭代，可使用 GPT Image 2.6/2.5 Flare、Sunburst、gpt-image-2 或 Nano Banana/Gemini。
 metadata:
   author: Bensz Conan
   short-description: 模式化需求理解 + 图片保真编辑 + 原生 SVG/GIF
@@ -38,10 +38,10 @@ metadata:
 - `allow_provider_fallback`（可选）：只有用户明确说“失败可以换模型/可以回退到另一个 provider”时才为 true；该授权仅覆盖已确认未创建任务的 provider 故障，不覆盖订阅、余额、权限、overage、计费服务错误或 submit 空/非 JSON 等任务创建状态不确定的协议错误。
 - `max_rounds`（可选）：最大优化轮数，静态位图默认 3，SVG/GIF 默认 1；显式多轮 SVG/GIF 只依据文字反馈重新生成，不上传前一轮文件。
 - `visual_constraints`（可选）：比例、期望布局、色调、字体等硬约束。尺寸只作为 provider 原生尺寸选择参考，不承诺最终导出像素。
-- `quality` / `provider_size` / `output_format` / `output_compression`（可选）：OpenAI 图片模型显式 provider 参数；默认模型为 `gpt-image-2.5-flare`，默认参数分别为 `low`、`1024x1024`、`jpeg`、`85`，均执行白名单或范围校验。
+- `quality` / `provider_size` / `output_format` / `output_compression`（可选）：OpenAI 图片模型显式 provider 参数；默认模型为 `gpt-image-2.6-flare`，默认参数分别为 `low`、`1024x1024`、`jpeg`、`85`，均执行白名单或范围校验。
   - `provider_size` 支持 `auto`、`1024x1024`、`1536x1024`、`1024x1536`、`2048x2048`、`4096x4096`、`3840x2160`、`2160x3840`。显式高分辨率请求仍以实际原生输出为准；网关高尺寸档优先尝试可用 API Key，OAuth 可作为回退。
 - `complexity`（可选）：2.6 的规划复杂度 `low/medium/high`，独立于渲染 `quality`。省略时不发送该字段，上游默认 `high`；简单局部修改可选择 `low`，复杂文字与构图可选择 `medium/high`，不得承诺高复杂度一定更好或更便宜。
-- `output_format` 还支持 2.6 原生 `svg/gif`，与 `general/roadmap/schematic` 模式独立。指定新格式时必须选择 2.6 Flare 或 Sunburst，不自动升级默认 2.5 模型。
+- `output_format` 还支持 2.6 原生 `svg/gif`，与 `general/roadmap/schematic` 模式独立。仅 2.6 Flare 和 Sunburst 支持这些格式。若指定了不兼容的模型，提交前报错，不自动换模型。
   - SVG/GIF 仅支持 generations，拒绝参考图、markup、位图后处理缩放和显式 `output_compression`；不发送 streaming、partial images 或 prompt_rewriter。SVG 固定 `n=1`。新格式不跨 provider 降级。
   - GIF 接受 `frame_count=2–64`、`frame_duration_ms=20–2000`；省略时上游默认 9 帧／200ms，时长由上游按 10ms 取整。`provider_size` 默认 `auto`，显式每帧尺寸须为 16 的倍数，总像素预算由上游校验。
 - `markup`（可选）：与单张原图尺寸一致的透明 PNG 标注层，以独立 multipart `markup` 字段提交 edits；需要且仅接受一张 PNG/JPEG/WebP 原图，支持 2.5/2.6 Flare、Sunburst。prompt 必须说明区域和修改动作，并要求清除标注、保持其它内容；多轮始终使用原图与原标注层，避免坐标漂移。
@@ -65,7 +65,7 @@ metadata:
    - `rounds/round-XX/parallel-plan.json`
 
    主入口 `scripts/run_draw_plot.py` 每轮在出图前写好 prompt 和 parallel-vibe plan。需交给独立线程时，复用该轮 `parallel-plan.round-XX.json`；worker 读取主流程已准备的 prompt，生成隔离区内的 prompt 草案与评估请求模板。出图与评估仍由主脚本执行。
-7. **调用图片模型**：运行 `scripts/generate_image.py` 或主入口 `scripts/run_draw_plot.py`；OpenAI 图片模型默认使用 `gpt-image-2.5-flare`，也支持显式指定 2.6 Flare／Sunburst、2.5 Sunburst 或 `gpt-image-2`。2.6 新能力优先使用上游 API Key 直连账号；OAuth 桥接不保证等价支持，失败时如实报告，不换模型、不降成静态 JPEG。纯文本出图默认提交到 `/v1/images/jobs/generations`，存在参考图时默认提交到 `/v1/images/jobs/edits`。配置仅给出 BenszAPI 子域名根地址时，客户端会先规范为带 `/v1` 的 API 基址；同步端点只在 job endpoint 明确不支持时兼容回退。submit 在服务端尚无持久幂等契约时只提交一次；结构化 `retryable=false`（包括 `BILLING_PRICING_NOT_CONFIGURED`）立即停止，`2xx` 空/非 JSON 响应也不重试或跨 provider，poll/result 的暂时故障独立处理。默认请求 `quality=low`、最小匹配原生尺寸和 `output_format=jpeg`，输出扩展名、magic bytes、MIME 与 meta 必须一致；PNG/WebP 回退结果导出 JPEG 时以白色合成透明背景。参考图编辑会追加“只改明确要求、保留主体/构图/背景”的契约，并记录原始参考图 SHA-256。
+7. **调用图片模型**：运行 `scripts/generate_image.py` 或主入口 `scripts/run_draw_plot.py`；OpenAI 图片模型默认使用 `gpt-image-2.6-flare`。指定 2.6 Sunburst 时传入 `--provider gpt-image-2.6-sunburst`，也可显式选择 2.5 Flare／Sunburst 或 `gpt-image-2`。2.6 新能力优先使用上游 API Key 直连账号；OAuth 桥接不保证等价支持，失败时如实报告，不换模型、不降成静态 JPEG。纯文本出图默认提交到 `/v1/images/jobs/generations`，存在参考图时默认提交到 `/v1/images/jobs/edits`。配置仅给出 BenszAPI 子域名根地址时，客户端会先规范为带 `/v1` 的 API 基址；同步端点只在 job endpoint 明确不支持时兼容回退。submit 在服务端尚无持久幂等契约时只提交一次；结构化 `retryable=false`（包括 `BILLING_PRICING_NOT_CONFIGURED`）立即停止，`2xx` 空/非 JSON 响应也不重试或跨 provider，poll/result 的暂时故障独立处理。默认请求 `quality=low`、最小匹配原生尺寸和 `output_format=jpeg`，输出扩展名、magic bytes、MIME 与 meta 必须一致；PNG/WebP 回退结果导出 JPEG 时以白色合成透明背景。参考图编辑会追加“只改明确要求、保留主体/构图/背景”的契约，并记录原始参考图 SHA-256。
    - 回退授权：只有用户主动要求允许回退时，才设置 `allow_provider_fallback=true` 或脚本参数 `--allow-provider-fallback`；回退路径使用 `~/.bensz-skills/config/remote.env` 中的 `GEMINI_BASE_URL`、`GEMINI_API | GEMINI_API_KEY`、`GEMINI_MODEL`。即使已授权，计费、订阅、余额、权限、overage、`BILLING_SERVICE_ERROR` 与 submit 空/非 JSON 等任务创建状态不确定的协议错误仍必须停在原 provider 并展示结构化错误。
 8. **视觉评估**：
    - `scripts/evaluate_image.py` 默认只做启发式文件/分辨率检查并标记 `fallback_mode=heuristic`，不调用 Gemini 文本接口；

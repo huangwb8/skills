@@ -2,6 +2,7 @@
 
 ### Changed
 
+- 预检、生成和编辑默认使用 `gpt-image-2.6-flare`。可显式选择 `gpt-image-2.6-sunburst`、2.5 系列及 `gpt-image-2`，保留原有 JPEG 参数。
 - 视觉案例支持关键词排序。多案例文档读到目标章节末尾即停止，隔离 worker 复用已生成的本轮 Prompt。
 - 扩充五仓库精选案例，按设计维度补充选例。结构化外部档案可使用带来源的本地设计札记。
 
@@ -9,7 +10,7 @@
 
 - 新增按需参考视觉先例的 Prompt 规划与离线回归测试。
 
-- 新增 GPT Image 2.6 Flare／Sunburst 显式模型选择、complexity、markup 标注编辑和原生 SVG／GIF 输出；保留默认模型与旧 CLI 别名。
+- 新增 GPT Image 2.6 Flare／Sunburst 显式模型选择、complexity、markup 标注编辑和原生 SVG／GIF 输出，保留旧 CLI 别名。
 - SVG／GIF 独立格式校验、原件保存、预览与结构检查，GIF 元数据记录实际帧数、逐帧时长、总时长和循环信息；SVG PNG 预览可选依赖 CairoSVG/Cairo。
 - 同步与异步 jobs 共享新参数；新格式默认单轮，显式多轮按文字反馈重新生成，拒绝不支持的编辑、压缩和静态化组合。
 - 新增合成上游与主入口测试，覆盖模型、参数、GIF 帧保留、SVG 边界、markup 和兼容性；实际端点验证结果另见测试报告。

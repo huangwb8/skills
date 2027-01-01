@@ -4,13 +4,13 @@ from __future__ import annotations
 import argparse
 
 from common import expand_path
-from image_provider_client import health_check_image_provider
+from image_provider_client import PROVIDER_HELP, health_check_image_provider
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="检查 auto-draw-plot 图片 provider 配置（兼容旧 Nano Banana 检查入口）。")
     parser.add_argument("--api-env", default="", help="remote.env 路径，默认 ~/.bensz-skills/config/remote.env")
-    parser.add_argument("--provider", default="auto", help="图片 provider/model：auto（默认）/ gpt-image-2.5-flare / gpt-image-2.5-sunburst / gpt-image-2.6-flare / gpt-image-2.6-sunburst / gpt-image-2 / nano_banana")
+    parser.add_argument("--provider", default="auto", help=PROVIDER_HELP)
     args = parser.parse_args()
 
     cfg = health_check_image_provider(

@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from common import expand_path, load_config, warn, write_json
 from image_provider_client import (
+    PROVIDER_HELP,
     ImageProviderConfig,
     generate_image_png,
     is_provider_fallback_allowed,
@@ -200,7 +201,7 @@ def main() -> None:
     parser.add_argument("--markup", default="", help="与单张原图尺寸一致的透明 PNG 标注层")
     parser.add_argument("--debug-dir", default="", help="调试目录")
     parser.add_argument("--reference-image", action="append", default=[], help="可重复传入参考图路径")
-    parser.add_argument("--provider", default="auto", help="图片 provider/model：auto（默认）/ gpt-image-2.5-flare / gpt-image-2.5-sunburst / gpt-image-2.6-flare / gpt-image-2.6-sunburst / gpt-image-2 / nano_banana")
+    parser.add_argument("--provider", default="auto", help=PROVIDER_HELP)
     parser.add_argument(
         "--allow-provider-fallback",
         action="store_true",

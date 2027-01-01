@@ -28,6 +28,19 @@ from nano_banana_client import (
 )
 
 
+DEFAULT_OPENAI_IMAGE_MODEL = "gpt-image-2.6-flare"
+OPENAI_IMAGE_MODELS = (
+    DEFAULT_OPENAI_IMAGE_MODEL,
+    "gpt-image-2.6-sunburst",
+    "gpt-image-2.5-flare",
+    "gpt-image-2.5-sunburst",
+    "gpt-image-2",
+)
+PROVIDER_HELP = f"图片 provider/model：auto（默认优先 {DEFAULT_OPENAI_IMAGE_MODEL}）/ " + " / ".join(
+    (*OPENAI_IMAGE_MODELS, "nano_banana")
+)
+
+
 @dataclass(frozen=True)
 class ImageProviderConfig:
     provider: str
@@ -183,7 +196,7 @@ def resolve_image_provider(
     priority = (
         [str(provider_name or "").strip()]
         if requested_provider and requested_provider != "auto"
-        else [str(item).strip() for item in (api_cfg.get("provider_priority") or ["gpt-image-2.5-flare", "nano_banana"])]
+        else [str(item).strip() for item in (api_cfg.get("provider_priority") or [DEFAULT_OPENAI_IMAGE_MODEL, "nano_banana"])]
     )
     errors: List[str] = []
     for provider in priority:
@@ -2084,7 +2097,7 @@ def _validate_benszresearch_base_url(base_url: str, *, allowed_domains: List[str
 
 
 def _default_openai_image_model(gpt_cfg: Dict[str, Any]) -> str:
-    return str(gpt_cfg.get("model") or "gpt-image-2.5-flare").strip()
+    return str(gpt_cfg.get("model") or DEFAULT_OPENAI_IMAGE_MODEL).strip()
 
 
 def _allowed_openai_image_models(gpt_cfg: Optional[Dict[str, Any]] = None) -> List[str]:
@@ -2094,7 +2107,7 @@ def _allowed_openai_image_models(gpt_cfg: Optional[Dict[str, Any]] = None) -> Li
         models = [str(item).strip() for item in configured if str(item).strip()]
     else:
         models = []
-    for model in (_default_openai_image_model(cfg), "gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst", "gpt-image-2"):
+    for model in (_default_openai_image_model(cfg), *OPENAI_IMAGE_MODELS):
         if model and model not in models:
             models.append(model)
     return models
