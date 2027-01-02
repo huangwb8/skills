@@ -1,5 +1,12 @@
 # install-bensz-skills 优化日志
 
+## [0.7.5] - 2027-01-02
+
+### Fixed（修复）
+
+- 快速更新器可读取 JSON 格式 `config.yaml` 中的 `skill_info.version`，避免漏掉 `benszapi-app`。本地比较、远程发现和并发检查使用同一读取逻辑。bootstrap 同步回退版本标记。
+- 支持 YAML 版本号后的行内注释，恢复对 `better-prompt` 的版本识别。
+
 ## [0.7.4] - 2026-11-21
 
 ### Fixed（修复）

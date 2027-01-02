@@ -1,0 +1,13 @@
+{
+  "skill_info": {
+    "name": "benszapi-app",
+    "version": "0.1.0",
+    "author": "Bensz Conan",
+    "description": "在本地 Harness 使用站内聊天、Agent 和图片任务"
+  },
+  "defaults": {
+    "timeout_seconds": 300,
+    "image_model": "gpt-image-2.5-flare",
+    "max_response_bytes": 33554432
+  }
+}

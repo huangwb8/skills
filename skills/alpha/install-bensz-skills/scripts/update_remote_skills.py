@@ -51,8 +51,20 @@ def version_is_newer(remote: tuple[int, ...], local: tuple[int, ...] | None) -> 
 
 
 def _config_value(text: str, key: str) -> str | None:
-    match = re.search(rf"^\s*{re.escape(key)}:\s*[\"']?([^\"'\n#]+?)[\"']?\s*$", text, re.MULTILINE)
-    return match.group(1).strip() if match else None
+    # Some Skills use JSON-compatible YAML so their runtime only needs json.
+    if text.lstrip().startswith("{"):
+        try:
+            info = json.loads(text).get("skill_info")
+        except (ValueError, RecursionError):
+            return None
+        value = info.get(key) if isinstance(info, dict) else None
+        return value if isinstance(value, str) else None
+    match = re.search(
+        rf"^[ \t]*{re.escape(key)}:[ \t]*([\"']?)([^\"'\s#]+)\1(?:[ \t]+#.*)?[ \t]*\r?$",
+        text,
+        re.MULTILINE,
+    )
+    return match.group(2) if match else None
 
 
 def load_sources(config_path: Path = CONFIG_PATH) -> list[dict[str, str]]:

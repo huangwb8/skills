@@ -15,9 +15,9 @@ A reusable Skill collection, development pipeline, and tools for checking and tr
 
 </div>
 
-![Without BSK / With BSK: Skills, but better.](docs/assets/bsk-without-with.jpg)
+Pick a task from the [Skill map](#skill-map) or follow the [quick start](#get-started-in-30-seconds) to install all production Skills. Maintainers can use Bensz Skill Kernel (BSK, `bensz-skill-kernel`) to record steps, check results, and trace failures.
 
-This is more than a collection of `SKILL.md` files. It connects Skill creation, testing, documentation, installation, and release into a repeatable engineering workflow—and its execution kernel, BSK (`bensz-skill-kernel`), asks a further question: once a Skill becomes a long-lived part of an agent system, does it fire when needed? Does it skip any steps? Does it still work after changes? And when something fails, can you trace which step went wrong?
+![Without BSK / With BSK: Skills, but better.](docs/assets/bsk-without-with.jpg)
 
 ## What the project is building
 
@@ -77,12 +77,13 @@ Expect the revised text in the response. See the [humanization guide](skills/alp
 
 ## Skill map
 
-The current `skills/alpha/` source contains 17 production Skills:
+The current `skills/alpha/` source contains 18 production Skills:
 
 | Area | Skills |
 | --- | --- |
 | Initialization and docs | `init-project` · `write-readme` |
 | Testing and collaboration | `auto-test-code` · `auto-test-skill` · `auto-test-project` · `awesome-code` · `parallel-vibe` |
+| BenszAPI services | `benszapi-app` |
 | Prompts and creation | `better-prompt` · `auto-draw-plot` · `compact-bensz-skills` · `humanization` |
 | Installation and release | `install-bensz-skills` · `git-commit` · `git-pr-review` · `git-publish-release` |
 | Governance | `bensz-collect-bugs` · `verifier-state-architect` |
@@ -95,6 +96,7 @@ Start with these entry points for common tasks:
 | --- | --- |
 | Polish existing articles, emails, reports, academic or technical text | [humanization](skills/alpha/humanization/README_EN.md): adapts to the register while preserving facts, intent, and formatting; the main agent revises the draft; three sub-agents review semantic safety and defensive framing in parallel via parallel-vibe; each proposition requires all three judgements, at least two passing votes, and resolved substantive objections; after review passes, an eligible Codex provider runs one final polish through the Bensz Responses API, the complete polished draft is delivered by default, and the reviewed draft is delivered when the call fails or the returned draft is incomplete |
 | Set up AI collaboration rules for a project | [init-project](skills/alpha/init-project/README.md): generates project instructions and documentation, initializing `docs/` and `docs/plans/`; integrates BAC contribution recording and Codex/Claude Code input-capture hooks by default, with `auto`, `manual`, and `off` capture modes |
+| Ask the BenszAPI Agent for a second opinion or submit and download an image | [benszapi-app](skills/alpha/benszapi-app/README_EN.md) can reuse your Codex connection to BenszAPI. Run `check` to verify access to the model catalog. Web research is off by default for Chat and Agent. Inference and image generation may incur charges. |
 | Create research illustrations, roadmaps, or mechanism diagrams | [auto-draw-plot](skills/alpha/auto-draw-plot/README.md) plans prompts and generates or iterates on images. When a visual reference would help, it selects examples from five source repositories by category, keyword, and design dimension. Local design notes are available offline. |
 | Organize multiple agents | [awesome-code](skills/alpha/awesome-code/README.md) handles planning and review; [parallel-vibe](skills/alpha/parallel-vibe/README.md) executes serial or parallel tasks |
 

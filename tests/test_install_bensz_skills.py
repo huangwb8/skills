@@ -375,6 +375,40 @@ def test_remote_updater_compares_versions_and_parses_sources(tmp_path):
     assert updater.load_sources(config)[0]["id"] == "general"
 
 
+@pytest.mark.parametrize("value", ["0.3.0", "'0.3.0'", '"0.3.0"'])
+def test_fast_updater_accepts_yaml_version_with_comment(value):
+    config = f"skill_info:\r\n  version: {value}  # release note\r\n"
+    assert updater._config_value(config, "version") == "0.3.0"
+
+
+def test_fast_updater_reads_json_skill_version(tmp_path, monkeypatch, capsys):
+    source = {"id": "general", "skills_path": "skills/alpha"}
+    path = "skills/alpha/example/config.yaml"
+    config = tmp_path / "example" / "config.yaml"
+    config.parent.mkdir()
+    config.write_text(json.dumps({"skill_info": {"version": "0.1.0"}}), encoding="utf-8")
+    monkeypatch.setattr(updater, "TARGETS", {"codex": tmp_path})
+    monkeypatch.setattr(updater, "load_sources", lambda: [source])
+    monkeypatch.setattr(updater, "github_tree", lambda _: [path])
+    monkeypatch.setattr(updater, "fetch_preferred_text", lambda *_: config.read_text(encoding="utf-8"))
+
+    assert updater.local_version("example", [tmp_path]) == (0, 1, 0)
+    assert updater.discover_remote_skills(source)[0].version == (0, 1, 0)
+    args = ["--all-sources", "--check-only", "--skill", "example", "--codex"]
+    assert updater.main(args) == 0
+    assert "[UPDATE]" not in capsys.readouterr().out
+    newer = json.dumps({"version": "9.0.0", "skill_info": {"version": "0.1.1"}}, indent=2)
+    monkeypatch.setattr(updater, "fetch_preferred_text", lambda *_: newer)
+    assert updater.main(args) == 0
+    assert "-> remote 0.1.1" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("text", ['{"skill_info":', '{"skill_info": null}', '{"skill_info":{"version":1}}'])
+def test_fast_updater_ignores_invalid_json_versions(text, monkeypatch):
+    monkeypatch.setattr(updater, "fetch_preferred_text", lambda *_: text)
+    assert updater._fetch_version({}, "config.yaml") == ("config.yaml", None)
+
+
 def test_local_manifest_exposes_shared_core_contract(tmp_path):
     skill_dir = make_skill(tmp_path / "source", "demo")
     target = install.Target("codex", tmp_path / "dest", tmp_path / "legacy")

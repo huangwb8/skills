@@ -276,7 +276,7 @@ python3 "$INSTALLER" --legacy-source
 
 #### 快速版本更新（推荐给自动化流程）
 
-如果只是希望“远程版本更高才更新”，直接运行独立的快速检查脚本。它从 GitHub 获取权威目录清单，并发读取版本；配置了 Gitee 镜像的源优先走 Gitee Raw，失败自动回退 GitHub。只有版本证据完整且远程版本更高（或本地缺失）时，才调用现有远程自动安装器。
+快速检查脚本从本地和远程的 `config.yaml` 读取版本，支持带行内注释的 YAML 版本号和 JSON 格式的 `skill_info.version` 字符串。它从 GitHub 获取权威目录清单，并发读取版本；配置了 Gitee 镜像的源优先走 Gitee Raw，失败自动回退 GitHub。只有版本证据完整且远程版本更高（或本地缺失）时，才调用现有远程自动安装器。
 
 ```bash
 # 默认检查并更新 URL、名称或 ID 包含 huangwb8 的远程源

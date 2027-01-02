@@ -3,7 +3,7 @@
 - 更新
 
 ```
-repo-version = 5.1.8
+repo-version = 5.2.0
 bsk-version = 2.1.6
 bsi-version = 1.0.2
 

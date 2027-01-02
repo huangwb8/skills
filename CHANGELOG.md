@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## [Unreleased]
 
+## [5.2.0] - 2027-01-02
+
+### Added（新增）
+
+- 新增 [benszapi-app](skills/alpha/benszapi-app/README.md)。本地助手可以复用 Codex 的 BenszAPI 连接，或使用显式配置的站点和个人 API Key。支持模型目录预检、Chat、Agent、多轮文本、按需联网查证及图片任务的提交、查询和下载。付费请求失败后不会自动重发。
+
+### Changed（变更）
+
+- 中英文首页列出全部 18 个生产 Skill，补充站内服务入口和计费提示，修正新技能双语示例中的脚本路径。发布计划见 [v5.2.0 实施计划](docs/plans/2027-01-02-release-5.2.0.md)。
+- `Prompts.md` 的仓库目标版本更新为 5.2.0。BSK 2.1.6、BSI 1.0.2 均已是源码及 PyPI 最新版本，本次未重新发布或安装。
+
+### Fixed（修复）
+
+- [install-bensz-skills](skills/alpha/install-bensz-skills/README.md) 的快速更新器兼容 JSON 格式的 `skill_info.version` 和带行内注释的 YAML 版本号，避免遗漏 `benszapi-app` 和 `better-prompt`。同步 bootstrap 回退版本标记。
+
+### Validation（验证）
+
+- macOS、Python 3.12 下 87 项安装器与身份安装相关测试通过。18 个生产 Skill 的本地版本和模拟远程读取结果均与配置一致。两个相关 Skill 通过严格结构检查，两组中英文 README 通过配对检查。
+- 在临时 Codex 和 Claude Code 目录安装新技能，通过本机模拟服务验证文本、图片流程、非法输入、路径保护、拒绝覆盖及错误后不重发。未调用线上推理或生图服务。测试覆盖 CRLF 换行，未在 Linux 或 Windows 原生环境运行。
+
 ## [5.1.8] - 2027-01-01
 
 ### Changed（变更）

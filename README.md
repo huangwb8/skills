@@ -15,7 +15,7 @@
 
 </div>
 
-Bensz Agent Skills 项目把 Skill 的创建、测试、文档、安装与发布连成可复用的工程流程；更进一步，执行内核`bensz-skill-kernel`（简称BSK）尝试回答：当 Skill 成为 Agent 系统的长期组成部分时，该用的时候它用上了吗？该做的步骤漏掉了吗？改动之后变差了吗？出错时，能查到是哪一步吗？
+从下方的 [Skill 导航](#skill-导航) 选择任务，或按[快速开始](#30-秒开始)安装整套生产 Skill。维护者可以用 Bensz Skill Kernel（BSK，`bensz-skill-kernel`）记录执行步骤、检查结果并追踪失败原因。
 
 ![Without BSK / With BSK：Skills, but better.](docs/assets/bsk-without-with.jpg)
 
@@ -77,12 +77,13 @@ python3 skills/alpha/install-bensz-skills/scripts/install.py --codex
 
 ## Skill 导航
 
-当前 `skills/alpha/` 包含 17 个生产 Skill：
+当前 `skills/alpha/` 包含 18 个生产 Skill：
 
 | 方向 | Skill |
 | --- | --- |
 | 初始化与文档 | `init-project` · `write-readme` |
 | 测试与协作 | `auto-test-code` · `auto-test-skill` · `auto-test-project` · `awesome-code` · `parallel-vibe` |
+| 站内服务 | `benszapi-app` |
 | Prompt 与创作 | `better-prompt` · `auto-draw-plot` · `compact-bensz-skills` · `humanization` |
 | 安装与版本 | `install-bensz-skills` · `git-commit` · `git-pr-review` · `git-publish-release` |
 | 治理 | `bensz-collect-bugs` · `verifier-state-architect` |
@@ -95,6 +96,7 @@ python3 skills/alpha/install-bensz-skills/scripts/install.py --codex
 | --- | --- |
 | 润色已有文章、邮件、报告、学术或技术文字 | [humanization](skills/alpha/humanization/README.md)：自动适配语域，保留事实、意图和格式；主 Agent 改稿，三个子 Agent 经 parallel-vibe 并行审查语义安全与防御性表达，两项均须三份判断齐全、至少两票通过，且实质异议已结案；审查通过后，由符合条件的 Codex provider 经 Bensz Responses API 终润色一次，默认交付完整终润色稿，调用失败或返稿不完整时交付已审稿 |
 | 为项目建立 AI 协作规范 | [init-project](skills/alpha/init-project/README.md)：生成项目指令与文档，初始化 `docs/` 和 `docs/plans/`；默认集成 BAC 贡献记录与 Codex/Claude Code 输入捕获 hook，支持 `auto`、`manual`、`off` 模式 |
+| 请 BenszAPI 站内 Agent 给出第二意见，或提交并下载图片 | [benszapi-app](skills/alpha/benszapi-app/README.md) 可复用 Codex 的 BenszAPI 连接。先用 `check` 确认能否访问模型目录。Chat 和 Agent 默认关闭联网查证，推理和生图可能产生费用。 |
 | 生成科研插图、路线图或机制示意图 | [auto-draw-plot](skills/alpha/auto-draw-plot/README.md) 规划 Prompt 并生成或迭代图像。需要视觉参考时，从五个来源仓库按类别、关键词和设计维度选例，离线时可使用本地设计札记。 |
 | 组织多个 Agent 协作 | [awesome-code](skills/alpha/awesome-code/README.md) 负责规划和审查，[parallel-vibe](skills/alpha/parallel-vibe/README.md) 统一执行串行或并行任务 |
 
